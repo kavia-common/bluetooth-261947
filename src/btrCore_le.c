@@ -1542,6 +1542,7 @@ BTRCore_LE_GetGattProperty (
             retCPath = BtrCore_BTGetProp (lpstlhBTRCoreLe->btIfceHdl, lpcBtLePath, lenBTOpIfceType, lunBTOpIfceProp, charPath);
 
             lunBTOpIfceProp.enBtGattCharProp                = enBTGattCPropService;
+            lenBTOpIfceType                                 = enBTGattCharacteristic;
             retSPath = BtrCore_BTGetProp (lpstlhBTRCoreLe->btIfceHdl, charPath, lenBTOpIfceType, lunBTOpIfceProp, servicePath);
 
             if (retCPath || retSPath) {

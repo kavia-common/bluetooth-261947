@@ -859,6 +859,10 @@ btrCore_BTParseDevice (
 
     BTRCORELOG_INFO("Parsing device info \n");
 
+    if ((dev_proxy == NULL) || (apstBTDeviceInfo == NULL)) {
+        return -1;
+    }
+
     if (bluez_device1_get_address(dev_proxy) != NULL) {
         memset(apstBTDeviceInfo->pcAddress, '\0', BT_MAX_STR_LEN);
         strncpy(apstBTDeviceInfo->pcAddress,bluez_device1_get_address(dev_proxy),BT_MAX_STR_LEN-1); //CID-163720 -Buffer not null terminated

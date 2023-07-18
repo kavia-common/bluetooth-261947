@@ -756,6 +756,11 @@ btrCore_AddDeviceToScannedDevicesArr (
     strncpy(lstFoundDevice.pcDeviceAddress, apstBTDeviceInfo->pcAddress,    BD_NAME_LEN);
     strncpy(lstFoundDevice.pcDevicePath,    apstBTDeviceInfo->pcDevicePath, BD_NAME_LEN);
 
+    if (lstFoundDevice.enDeviceType == enBTRCore_DC_Unknown && !strncmp(apstBTDeviceInfo->pcIcon,"input-gaming",strlen("input-gaming"))) {
+        BTRCORELOG_INFO("HID Device detected based on PcIcon ...\n");
+        lstFoundDevice.enDeviceType = enBTRCore_DC_HID_GamePad;
+    }
+
     /* Populate the profile supported */
     for (i = 0; i < BT_MAX_DEVICE_PROFILE; i++) {
         if (apstBTDeviceInfo->aUUIDs[i][0] == '\0')
@@ -1251,18 +1256,7 @@ btrCore_GetDeviceInfo (
         btrCore_PopulateListOfPairedDevices(apsthBTRCore, apsthBTRCore->curAdapterPath);    /* Keep the list upto date */
     }
 
-#ifndef LE_MODE
-    if (aenBTRCoreDevType != enBTRCoreLE) {
-        ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
-        lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
-        lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
-    }
-    else {
-        ui32NumOfDevices        = apsthBTRCore->numOfScannedDevices;
-        lpstBTRCoreBTDeviceArr  = apsthBTRCore->stScannedDevicesArr;
-        lpstBTRCoreDevStInfoArr = apsthBTRCore->stScannedDevStInfoArr;
-    }
-#else
+#ifdef LE_MODE
     gboolean lbBatteryDevFound = FALSE;
     gboolean pairedDevFound = FALSE;
 
@@ -1318,6 +1312,39 @@ btrCore_GetDeviceInfo (
            if (lbBatteryDevFound == FALSE) {
               aenBTRCoreDevType   = enBTRCoreUnknown;
            }
+        }
+    }
+#else
+    if (aenBTRCoreDevType == enBTRCoreLE) {
+        ui32NumOfDevices        = apsthBTRCore->numOfScannedDevices;
+        lpstBTRCoreBTDeviceArr  = apsthBTRCore->stScannedDevicesArr;
+        lpstBTRCoreDevStInfoArr = apsthBTRCore->stScannedDevStInfoArr;
+    }
+    else {
+        for (ui32LoopIdx = 0; ui32LoopIdx < apsthBTRCore->numOfScannedDevices; ui32LoopIdx++) {
+            if (aBTRCoreDevId == apsthBTRCore->stScannedDevicesArr[ui32LoopIdx].tDeviceId) {
+                ui32NumOfDevices        = apsthBTRCore->numOfScannedDevices;
+                lpstBTRCoreBTDeviceArr  = apsthBTRCore->stScannedDevicesArr;
+                lpstBTRCoreDevStInfoArr = apsthBTRCore->stScannedDevStInfoArr;
+                break;
+            }
+        }
+
+        /* Added the below if check to handle the case where we try to get the device info by using device index from btrCoreTest */
+        if (aBTRCoreDevId < apsthBTRCore->numOfPairedDevices) {
+            ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
+            lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
+            lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
+        }
+        else {
+            for (ui32LoopIdx = 0; ui32LoopIdx < apsthBTRCore->numOfPairedDevices; ui32LoopIdx++) {
+                if (aBTRCoreDevId == apsthBTRCore->stKnownDevicesArr[ui32LoopIdx].tDeviceId) {
+                    ui32NumOfDevices        = apsthBTRCore->numOfPairedDevices;
+                    lpstBTRCoreBTDeviceArr  = apsthBTRCore->stKnownDevicesArr;
+                    lpstBTRCoreDevStInfoArr = apsthBTRCore->stKnownDevStInfoArr;
+                    break;
+                }
+            }
         }
     }
 #endif

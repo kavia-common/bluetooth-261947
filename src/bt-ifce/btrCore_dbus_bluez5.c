@@ -910,6 +910,10 @@ btrCore_BTAgentAuthorize (
         i32OpRet      = btrCore_BTGetDeviceInfo(apDBusConn, &lstBTDeviceInfo, lpcPath);
         lenBTDevType  = btrCore_BTMapDevClasstoDevType(lstBTDeviceInfo.ui32Class);
 
+        if (lenBTDevType == enBTDevUnknown && !strncmp(lstBTDeviceInfo.pcIcon,"input-gaming",strlen("input-gaming"))) {
+            lenBTDevType = enBTDevHID;
+        }
+
         if (pstlhBtIfce->fpcBConnectionAuthentication) {
             BTRCORELOG_INFO ("calling ConnAuth cb for %s - OpRet = %d\n", lpcPath, i32OpRet);
             yesNo = pstlhBtIfce->fpcBConnectionAuthentication(lenBTDevType, &lstBTDeviceInfo, pstlhBtIfce->pcBConnAuthUserData);
@@ -7832,6 +7836,10 @@ btrCore_BTDBusConnectionFilterCb (
                         enBTDeviceState lenBtDevState = enBTDevStUnknown; 
                         enBTDeviceType  lenBTDevType  = btrCore_BTMapDevClasstoDevType(pstBTDeviceInfo->ui32Class);
 
+                        if (lenBTDevType == enBTDevUnknown && !strncmp(pstBTDeviceInfo->pcIcon,"input-gaming",strlen("input-gaming"))) {
+                            lenBTDevType = enBTDevHID;
+                        }
+
                         if (bPairingEvent) {
                             const char* value = NULL;
                             BTRCORELOG_INFO ("Parsing Property Changed event figured that its pairing change..\n");
@@ -8715,7 +8723,11 @@ btrCore_BTDBusConnectionFilterCb (
                                             if ((!pstBTDeviceInfo->bPaired && !pstBTDeviceInfo->bConnected) ||
                                                 ((enBTDevUnknown == lenBTDevType) && (TRUE == pstBTDeviceInfo->bConnected)) ) {
                                                 lenBtDevState = enBTDevStFound;
+                                                if (lenBTDevType == enBTDevUnknown && !strncmp(pstBTDeviceInfo->pcIcon,"input-gaming",strlen("input-gaming"))) {
+                                                    BTRCORELOG_INFO("HID device detected based on PcIcon ...\n");
+                                                    lenBTDevType = enBTDevHID;
 
+                                                }
                                                 if (pstlhBtIfce->fpcBDevStatusUpdate) {
                                                     if(pstlhBtIfce->fpcBDevStatusUpdate(lenBTDevType, lenBtDevState, pstBTDeviceInfo, pstlhBtIfce->pcBDevStatusUserData)) {
                                                     }

@@ -6147,7 +6147,62 @@ BtrCore_BTGetMediaPlayerPath (
     return playerObjectPath;
 }
 
+int
+BtrCore_BTDevMediaControlVolume (
+   void*               apstBtIfceHdl,
+   const char*         apMediaControlPath,
+   enBTMediaControlCmd aenBTMediaOper
+) {
+    stBtIfceHdl*        pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
+    char                mediaOper[16]  = "\0";
+    DBusMessage*        lpDBusMsg      = NULL;
+    dbus_bool_t         lDBusOp;
 
+    if (!apstBtIfceHdl || !apMediaControlPath) {
+        BTRCORELOG_ERROR ("Invalid args!!!");
+        return -1;
+    }
+
+    switch (aenBTMediaOper) {
+        case enBTMediaCtrlVolumeUp:
+            strcpy(mediaOper, "VolumeUp");
+            break;
+        case enBTMediaCtrlVolumeDown:
+            strcpy(mediaOper, "VolumeDown");
+            break;
+        default:
+            BTRCORELOG_INFO("Invalid Methods ...\n");
+            break;
+    }
+
+    if (mediaOper[0]) {
+        BTRCORELOG_INFO("Invoking volume up/down method call ...\n");
+        lpDBusMsg = dbus_message_new_method_call(BT_DBUS_BLUEZ_PATH,
+                apMediaControlPath,
+                BT_DBUS_BLUEZ_MEDIA_CTRL_PATH,
+                mediaOper);
+    } else {
+        BTRCORELOG_ERROR ("Unknown Media Control Command!\n");
+        return -1;
+    }
+
+    if (lpDBusMsg == NULL) {
+        BTRCORELOG_ERROR ("Can't allocate new method call\n");
+        return -1;
+    }
+
+    lDBusOp = dbus_connection_send(pstlhBtIfce->pDBusConn, lpDBusMsg, NULL);
+    dbus_message_unref(lpDBusMsg);
+
+    if (!lDBusOp) {
+        BTRCORELOG_ERROR ("Not enough memory for message send\n");
+        return -1;
+    }
+
+    dbus_connection_flush(pstlhBtIfce->pDBusConn);
+
+    return 0;
+}
 
 /* Control Media on Remote BT Device*/
 int

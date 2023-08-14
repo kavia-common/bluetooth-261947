@@ -1657,18 +1657,20 @@ BTRCore_AVMedia_MediaControl (
     const char*             apBtDevAddr,
     enBTRCoreAVMediaCtrl    aenBTRCoreAVMediaCtrl,
     eBTRCoreAVMediaFlow     aenBTRCoreAVMediaFlow,
-    stBTRCoreAVMediaCtData* apstBTRCoreAVMediaCtrlData
+    stBTRCoreAVMediaCtData* apstBTRCoreAVMediaCtrlData,
+    char*                   pcDeviceName
 ) {
     stBTRCoreAVMediaHdl*    pstlhBTRCoreAVM   = NULL;
     enBTRCoreRet            lenBTRCoreRet     = enBTRCoreSuccess;
     enBTMediaControlCmd     aenBTMediaControl = 0;
     unBTOpIfceProp          lunBtOpMedTProp;
     unsigned short          lui16TranspVol = 0xFFFFu;
+    int                     lBtAVMediaRet = -1;
 
 
     if (!hBTRCoreAVM)  {
-       BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-       return enBTRCoreInvalidArg;
+        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+        return enBTRCoreInvalidArg;
     }
 
     pstlhBTRCoreAVM = (stBTRCoreAVMediaHdl*)hBTRCoreAVM;
@@ -1685,74 +1687,74 @@ BTRCore_AVMedia_MediaControl (
     }
 
     switch (aenBTRCoreAVMediaCtrl) {
-    case enBTRCoreAVMediaCtrlPlay:
-        aenBTMediaControl = enBTMediaCtrlPlay;
-        break;
-    case enBTRCoreAVMediaCtrlPause:
-        aenBTMediaControl = enBTMediaCtrlPause;
-        break;
-    case enBTRCoreAVMediaCtrlStop:
-        aenBTMediaControl = enBTMediaCtrlStop;
-        break;
-    case enBTRCoreAVMediaCtrlNext:
-        aenBTMediaControl = enBTMediaCtrlNext;
-        break;
-    case enBTRCoreAVMediaCtrlPrevious:
-        aenBTMediaControl = enBTMediaCtrlPrevious;
-        break;
-    case enBTRCoreAVMediaCtrlFastForward:
-        aenBTMediaControl = enBTMediaCtrlFastForward;
-        break;
-    case enBTRCoreAVMediaCtrlRewind:
-        aenBTMediaControl = enBTMediaCtrlRewind;
-        break;
-    case enBTRCoreAVMediaCtrlVolumeUp:
-        aenBTMediaControl = enBTMediaCtrlVolumeUp;
-        if (apstBTRCoreAVMediaCtrlData != NULL) {
-            lui16TranspVol = (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume < 255) ? (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume / 2) : 127;
-        }
-        else {
-            lui16TranspVol = (pstlhBTRCoreAVM->ui8AVMediaTransportVolume < 240) ? ((pstlhBTRCoreAVM->ui8AVMediaTransportVolume + 10) / 2) : 127;
-        }
-        break;
-    case enBTRCoreAVMediaCtrlVolumeDown:
-        aenBTMediaControl = enBTMediaCtrlVolumeDown;
-        if (apstBTRCoreAVMediaCtrlData != NULL) {
-            lui16TranspVol = (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume < 255) ? (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume / 2) : 127;
-        }
-        else {
-            lui16TranspVol = (pstlhBTRCoreAVM->ui8AVMediaTransportVolume > 15) ? ((pstlhBTRCoreAVM->ui8AVMediaTransportVolume - 10) / 2) : 0;
-        }
-        break;
-    case enBTRcoreAVMediaCtrlEqlzrOff:
-        aenBTMediaControl = enBTMediaCtrlEqlzrOff;
-        break;
-    case enBTRcoreAVMediaCtrlEqlzrOn:
-        aenBTMediaControl = enBTMediaCtrlEqlzrOn;
-        break;
-    case enBTRCoreAVMediaCtrlShflOff:
-        aenBTMediaControl = enBTMediaCtrlShflOff;
-        break;
-    case enBTRCoreAVMediaCtrlShflAllTracks:
-        aenBTMediaControl = enBTMediaCtrlShflAllTracks;
-        break;
-    case enBTRCoreAVMediaCtrlShflGroup:
-        aenBTMediaControl = enBTMediaCtrlShflGroup;
-        break;
-    case enBTRCoreAVMediaCtrlRptOff:
-        aenBTMediaControl = enBTMediaCtrlRptOff;
-        break;
-    case enBTRCoreAVMediaCtrlRptSingleTrack:
-        aenBTMediaControl = enBTMediaCtrlRptSingleTrack;
-        break;
-    case enBTRCoreAVMediaCtrlRptAllTracks:
-        aenBTMediaControl = enBTMediaCtrlRptAllTracks;
-        break;
-    case enBTRCoreAVMediaCtrlRptGroup:
-        aenBTMediaControl = enBTMediaCtrlRptGroup;
-        break;
-    default:
-        aenBTMediaControl = enBTMediaCtrlUnknown;
+        case enBTRCoreAVMediaCtrlPlay:
+            aenBTMediaControl = enBTMediaCtrlPlay;
+            break;
+        case enBTRCoreAVMediaCtrlPause:
+            aenBTMediaControl = enBTMediaCtrlPause;
+            break;
+        case enBTRCoreAVMediaCtrlStop:
+            aenBTMediaControl = enBTMediaCtrlStop;
+            break;
+        case enBTRCoreAVMediaCtrlNext:
+            aenBTMediaControl = enBTMediaCtrlNext;
+            break;
+        case enBTRCoreAVMediaCtrlPrevious:
+            aenBTMediaControl = enBTMediaCtrlPrevious;
+            break;
+        case enBTRCoreAVMediaCtrlFastForward:
+            aenBTMediaControl = enBTMediaCtrlFastForward;
+            break;
+        case enBTRCoreAVMediaCtrlRewind:
+            aenBTMediaControl = enBTMediaCtrlRewind;
+            break;
+        case enBTRCoreAVMediaCtrlVolumeUp:
+            aenBTMediaControl = enBTMediaCtrlVolumeUp;
+            if (apstBTRCoreAVMediaCtrlData != NULL) {
+                lui16TranspVol = (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume < 255) ? (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume / 2) : 127;
+            }
+            else {
+                lui16TranspVol = (pstlhBTRCoreAVM->ui8AVMediaTransportVolume < 240) ? ((pstlhBTRCoreAVM->ui8AVMediaTransportVolume + 10) / 2) : 127;
+            }
+            break;
+        case enBTRCoreAVMediaCtrlVolumeDown:
+            aenBTMediaControl = enBTMediaCtrlVolumeDown;
+            if (apstBTRCoreAVMediaCtrlData != NULL) {
+                lui16TranspVol = (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume < 255) ? (apstBTRCoreAVMediaCtrlData->m_mediaAbsTransportVolume / 2) : 127;
+            }
+            else {
+                lui16TranspVol = (pstlhBTRCoreAVM->ui8AVMediaTransportVolume > 15) ? ((pstlhBTRCoreAVM->ui8AVMediaTransportVolume - 10) / 2) : 0;
+            }
+            break;
+        case enBTRcoreAVMediaCtrlEqlzrOff:
+            aenBTMediaControl = enBTMediaCtrlEqlzrOff;
+            break;
+        case enBTRcoreAVMediaCtrlEqlzrOn:
+            aenBTMediaControl = enBTMediaCtrlEqlzrOn;
+            break;
+        case enBTRCoreAVMediaCtrlShflOff:
+            aenBTMediaControl = enBTMediaCtrlShflOff;
+            break;
+        case enBTRCoreAVMediaCtrlShflAllTracks:
+            aenBTMediaControl = enBTMediaCtrlShflAllTracks;
+            break;
+        case enBTRCoreAVMediaCtrlShflGroup:
+            aenBTMediaControl = enBTMediaCtrlShflGroup;
+            break;
+        case enBTRCoreAVMediaCtrlRptOff:
+            aenBTMediaControl = enBTMediaCtrlRptOff;
+            break;
+        case enBTRCoreAVMediaCtrlRptSingleTrack:
+            aenBTMediaControl = enBTMediaCtrlRptSingleTrack;
+            break;
+        case enBTRCoreAVMediaCtrlRptAllTracks:
+            aenBTMediaControl = enBTMediaCtrlRptAllTracks;
+            break;
+        case enBTRCoreAVMediaCtrlRptGroup:
+            aenBTMediaControl = enBTMediaCtrlRptGroup;
+            break;
+        default:
+            aenBTMediaControl = enBTMediaCtrlUnknown;
     }
 
     if (aenBTMediaControl == enBTMediaCtrlUnknown) {
@@ -1761,26 +1763,32 @@ BTRCore_AVMedia_MediaControl (
     }
     else if (aenBTRCoreAVMediaFlow == eBTRCoreAVMediaFlowIn) {
         if (BtrCore_BTDevMediaControl(pstlhBTRCoreAVM->btIfceHdl, pstlhBTRCoreAVM->pcAVMediaPlayerPath, aenBTMediaControl)) {
-           BTRCORELOG_ERROR ("Failed to set the Media control eBTRCoreAVMediaFlowIn!");
-           lenBTRCoreRet = enBTRCoreFailure;
+            BTRCORELOG_ERROR ("Failed to set the Media control eBTRCoreAVMediaFlowIn!");
+            lenBTRCoreRet = enBTRCoreFailure;
         }
     }
     else if (aenBTRCoreAVMediaFlow == eBTRCoreAVMediaFlowOut) {
         if (((pstlhBTRCoreAVM->bAVMediaTrVolAvrcp == TRUE) || (pstlhBTRCoreAVM->bAVMediaPlayerConnected == TRUE)) && (pstlhBTRCoreAVM->pcAVMediaTransportPathOut != NULL)) {
-            lunBtOpMedTProp.enBtMediaTransportProp = enBTMedTPropVol;
-            if (!BtrCore_BTSetProp(pstlhBTRCoreAVM->btIfceHdl, pstlhBTRCoreAVM->pcAVMediaTransportPathOut, enBTMediaTransport, lunBtOpMedTProp, &lui16TranspVol)) {
+            BTRCORELOG_INFO("Performing AV MediaCtrl operation Volume - %d\n",pstlhBTRCoreAVM->ui8AVMediaTransportVolume);
+            if ((pcDeviceName != NULL) && (!strncmp("Philips TAB7305",pcDeviceName,strlen("Philips TAB7305"))) && (aenBTMediaControl == enBTMediaCtrlVolumeUp || aenBTMediaControl == enBTMediaCtrlVolumeDown)) {
+                BTRCORELOG_INFO("Volume change for philips device \n");
+                lBtAVMediaRet = BtrCore_BTDevMediaControlVolume(pstlhBTRCoreAVM->btIfceHdl, apBtDevAddr, aenBTMediaControl);
+            } else {
+                lunBtOpMedTProp.enBtMediaTransportProp = enBTMedTPropVol;
+                BTRCORELOG_INFO("Setting Volume property on MediaTransport1\n");
+                lBtAVMediaRet = BtrCore_BTSetProp(pstlhBTRCoreAVM->btIfceHdl, pstlhBTRCoreAVM->pcAVMediaTransportPathOut, enBTMediaTransport, lunBtOpMedTProp, &lui16TranspVol);
+            }
+            if (lBtAVMediaRet != 0) {
+                lenBTRCoreRet = enBTRCoreFailure;
+            } else {
                 pstlhBTRCoreAVM->ui8AVMediaTransportVolume = (lui16TranspVol == 127) ? 255 : lui16TranspVol * 2;
             }
-            else {
-                lenBTRCoreRet = enBTRCoreFailure;
-            }
-        } 
+        }
         else {
-           BTRCORELOG_ERROR ("Failed to set the Media control eBTRCoreAVMediaFlowOut!\n");
-           lenBTRCoreRet = enBTRCoreFailure;
+            BTRCORELOG_ERROR ("Failed to set the Media control eBTRCoreAVMediaFlowOut!\n");
+            lenBTRCoreRet = enBTRCoreFailure;
         }
     }
-
     return lenBTRCoreRet;
 }
 

@@ -4884,12 +4884,14 @@ BTRCore_MediaControl (
             lpstBTRCoreAVMCtData = &lstBTRCoreAVMCtData;
         }
 
-        BTRCORELOG_INFO (" We will Perform Media Control for %s - DevTy %d - Ctrl %d - Flow %d\n", pDeviceAddress, lenBTDeviceType, lenBTRCoreAVMediaCtrl, lenBTRCoreAVMediaFlow);
+        BTRCORELOG_INFO (" We will Perform Media Control for %s - DevTy %d - DevName %s - Ctrl %d - Flow %d\n", pDeviceAddress, lenBTDeviceType, pstKnownDevice->pcDeviceName, lenBTRCoreAVMediaCtrl, lenBTRCoreAVMediaFlow);
+
         if ((lenBTRCoreRet = BTRCore_AVMedia_MediaControl(pstlhBTRCore->avMediaHdl,
                                                           pDeviceAddress,
                                                           lenBTRCoreAVMediaCtrl,
                                                           lenBTRCoreAVMediaFlow,
-                                                          lpstBTRCoreAVMCtData)) != enBTRCoreSuccess) {
+                                                          lpstBTRCoreAVMCtData,
+                                                          pstKnownDevice->pcDeviceName)) != enBTRCoreSuccess) {
             BTRCORELOG_ERROR ("Media Play Control Failed!!!\n");
         }
     }

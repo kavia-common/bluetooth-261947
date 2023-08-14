@@ -1282,6 +1282,18 @@ char* BtrCore_BTGetMediaPlayerPath (void* apBtConn, const char* apBtDevPath);
 int   BtrCore_BTDevMediaControl (void* apBtConn, const char* apmediaPlayerPath, enBTMediaControlCmd  aenBTMediaOper);
 
 /**
+ * @brief  This API is used to control the volume for audio out device.
+ *
+ * @param[in]  apBtConn             The Dbus connection handle as returned by BtrCore_BTInitGetConnection.
+ *
+ * @param[in]  apMediaControlPath   Media Control Path
+ * @param[in]  aenBTMediaOper       Media operation that has to be performed.
+ *
+ * @return  Method invocation success (or) failure is returned.
+ */
+int   BtrCore_BTDevMediaControlVolume (void* apBtConn, const char* apmediaControlPath, enBTMediaControlCmd  aenBTMediaOper);
+
+/**
  * @brief  This API is used to get the state of the BT device .
  *
  * @param[in]  apBtConn           The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.

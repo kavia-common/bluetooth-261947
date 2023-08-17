@@ -957,7 +957,7 @@ BTRCore_LE_DeInit (
     }
 
     g_free(hBTRCoreLe);
-
+    hBTRCoreLe = NULL;
     return lenBTRCoreRet;
 }
 

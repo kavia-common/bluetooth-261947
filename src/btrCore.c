@@ -1081,6 +1081,7 @@ btrCore_PopulateListOfPairedDevices (
     if (BtrCore_BTGetPairedDeviceInfo (apsthBTRCore->connHdl, pAdapterPath, pstBTPairedDeviceInfo) != 0) {
         BTRCORELOG_ERROR ("Failed to populate List Of Paired Devices\n");
         g_free(pstBTPairedDeviceInfo);
+        pstBTPairedDeviceInfo = NULL;
         return enBTRCoreFailure;
     }
 
@@ -1194,7 +1195,7 @@ btrCore_PopulateListOfPairedDevices (
     }
     
     g_free(pstBTPairedDeviceInfo);
-
+    pstBTPairedDeviceInfo = NULL;
     return retResult;
 }
 
@@ -4506,6 +4507,7 @@ BTRCore_GetDeviceMediaInfo (
     if ((lenBTRCoreRet = BTRCore_AVMedia_GetCurMediaInfo (pstlhBTRCore->avMediaHdl, pDeviceAddress, &lstBtrCoreMediaInfo)) != enBTRCoreSuccess) {
         BTRCORELOG_ERROR ("AVMedia_GetCurMediaInfo ERROR occurred\n");
         g_free(lstBtrCoreMediaInfo.pstBtrCoreAVMCodecInfo);
+        lstBtrCoreMediaInfo.pstBtrCoreAVMCodecInfo = NULL;
         return lenBTRCoreRet;
     }
 
@@ -4606,6 +4608,7 @@ BTRCore_GetDeviceMediaInfo (
     }
 
     g_free(lstBtrCoreMediaInfo.pstBtrCoreAVMCodecInfo);
+    lstBtrCoreMediaInfo.pstBtrCoreAVMCodecInfo = NULL;
 #endif
 
     return enBTRCoreSuccess;
@@ -6218,7 +6221,7 @@ btrCore_BTDeviceStatusUpdateCb (
                 if (apstBTDeviceInfo->aUUIDs[j][0] == '\0')
                     break;
                 else
-                    BTRCORELOG_INFO ("aUUIDs = %s\n", apstBTDeviceInfo->aUUIDs[j]);
+                    BTRCORELOG_DEBUG ("aUUIDs = %s\n", apstBTDeviceInfo->aUUIDs[j]);
             }
 
             lBTRCoreDevId = btrCore_GenerateUniqueDeviceID(apstBTDeviceInfo->pcAddress);

@@ -812,36 +812,36 @@ btrCore_BTParseAdapter (
 
     memset(apstBTAdapterInfo->pcAlias, '\0', BT_MAX_STR_LEN);
     strncpy(apstBTAdapterInfo->pcAlias, bluez_adapter1_get_alias(adap_proxy), BT_MAX_STR_LEN - 1 );
-    BTRCORELOG_INFO ("pcAlias                 = %s\n", apstBTAdapterInfo->pcAlias);
+    BTRCORELOG_DEBUG ("pcAlias                 = %s\n", apstBTAdapterInfo->pcAlias);
 
     apstBTAdapterInfo->ui32Class = bluez_adapter1_get_class(adap_proxy);
-    BTRCORELOG_INFO ("ui32Class               = %u\n", apstBTAdapterInfo->ui32Class);
+    BTRCORELOG_DEBUG ("ui32Class               = %u\n", apstBTAdapterInfo->ui32Class);
 
     apstBTAdapterInfo->bPowered = bluez_adapter1_get_powered(adap_proxy);
-    BTRCORELOG_INFO ("bPowered                = %d\n", apstBTAdapterInfo->bPowered);
+    BTRCORELOG_DEBUG ("bPowered                = %d\n", apstBTAdapterInfo->bPowered);
 
     apstBTAdapterInfo->bDiscoverable = bluez_adapter1_get_discoverable(adap_proxy);
     BTRCORELOG_INFO ("bDiscoverable           = %d\n", apstBTAdapterInfo->bDiscoverable);
 
     apstBTAdapterInfo->ui32DiscoverableTimeout = bluez_adapter1_get_discoverable_timeout(adap_proxy);
-    BTRCORELOG_INFO ("ui32DiscoverableTimeout = %u\n", apstBTAdapterInfo->ui32DiscoverableTimeout);
+    BTRCORELOG_DEBUG ("ui32DiscoverableTimeout = %u\n", apstBTAdapterInfo->ui32DiscoverableTimeout);
 
     apstBTAdapterInfo->bPairable = bluez_adapter1_get_pairable(adap_proxy);
     BTRCORELOG_INFO ("bPairable               = %d\n", apstBTAdapterInfo->bPairable);
 
     apstBTAdapterInfo->ui32PairableTimeout = bluez_adapter1_get_pairable_timeout(adap_proxy);
-    BTRCORELOG_INFO ("ui32PairableTimeout     = %u\n", apstBTAdapterInfo->ui32PairableTimeout);
+    BTRCORELOG_DEBUG ("ui32PairableTimeout     = %u\n", apstBTAdapterInfo->ui32PairableTimeout);
 
     apstBTAdapterInfo->bDiscovering = bluez_adapter1_get_discovering(adap_proxy);
     BTRCORELOG_DEBUG ("bDiscovering            = %d\n", apstBTAdapterInfo->bDiscovering);
 
     strncpy(apstBTAdapterInfo->pcModalias, bluez_adapter1_get_modalias(adap_proxy),BT_MAX_STR_LEN - 1 );
-    BTRCORELOG_INFO ("pcModalias              = %s\n", apstBTAdapterInfo->pcModalias);
+    BTRCORELOG_DEBUG ("pcModalias              = %s\n", apstBTAdapterInfo->pcModalias);
 
     uuid = bluez_adapter1_dup_uuids(adap_proxy);
     while (uuid[count] != NULL) {
         strncpy(apstBTAdapterInfo->ppcUUIDs[count],uuid[count],BT_MAX_UUID_STR_LEN-1);
-        BTRCORELOG_INFO ("UUID value is %s\n", apstBTAdapterInfo->ppcUUIDs[count]);
+        BTRCORELOG_DEBUG ("UUID value is %s\n", apstBTAdapterInfo->ppcUUIDs[count]);
         count++;
     }
     g_strfreev(uuid);
@@ -878,7 +878,7 @@ btrCore_BTParseDevice (
     if (bluez_device1_get_icon(dev_proxy) != NULL) {
         memset(apstBTDeviceInfo->pcIcon, '\0', BT_MAX_STR_LEN);
         strncpy(apstBTDeviceInfo->pcIcon, bluez_device1_get_icon(dev_proxy), BT_MAX_STR_LEN-1); //CID-163720 -Buffer not null terminated
-        BTRCORELOG_INFO ("pcIcon            = %s\n", apstBTDeviceInfo->pcIcon);
+        BTRCORELOG_DEBUG ("pcIcon            = %s\n", apstBTDeviceInfo->pcIcon);
     }
 
     apstBTDeviceInfo->ui32Class = bluez_device1_get_class(dev_proxy);
@@ -900,10 +900,10 @@ btrCore_BTParseDevice (
     BTRCORELOG_DEBUG ("bLegacyPairing    = %d\n", apstBTDeviceInfo->bLegacyPairing);
 
     apstBTDeviceInfo->bTrusted = bluez_device1_get_trusted(dev_proxy);
-    BTRCORELOG_INFO ("bTrusted          = %d\n", apstBTDeviceInfo->bTrusted);
+    BTRCORELOG_DEBUG ("bTrusted          = %d\n", apstBTDeviceInfo->bTrusted);
 
     apstBTDeviceInfo->bBlocked = bluez_device1_get_blocked(dev_proxy);
-    BTRCORELOG_INFO ("bBlocked          = %d\n", apstBTDeviceInfo->bBlocked);
+    BTRCORELOG_DEBUG ("bBlocked          = %d\n", apstBTDeviceInfo->bBlocked);
 
     if (bluez_device1_get_alias(dev_proxy) != NULL) {
     strncpy(apstBTDeviceInfo->pcAlias, bluez_device1_get_alias(dev_proxy), BT_MAX_STR_LEN-1); //CID-163720 -Buffer not null terminated
@@ -929,7 +929,7 @@ btrCore_BTParseDevice (
     uuid = bluez_device1_dup_uuids(dev_proxy);
     while (uuid[count] != NULL) {
         strncpy(apstBTDeviceInfo->aUUIDs[count],uuid[count],BT_MAX_UUID_STR_LEN-1);
-        BTRCORELOG_INFO ("UUID value is %s\n", apstBTDeviceInfo->aUUIDs[count]);
+        BTRCORELOG_DEBUG("UUID value is %s\n", apstBTDeviceInfo->aUUIDs[count]);
         count++;
     }
     g_strfreev(uuid);
@@ -4492,6 +4492,7 @@ btrCore_bluezSignalDeviceChangedCb (
                 }
                 count++;
             }
+            g_strfreev(uuid);
 
             if (bPaired && IsBattery && pstBTDeviceInfo->bConnected) {
                 for (i=0; i<pstlhBtIfce->GattCharNotifyDevCount ;i++) {
@@ -5029,7 +5030,9 @@ btrCore_bluezDeviceAppearedCb (
                 memset(apcDeviceIfce,'\0',ui32DeviceIfceLen);
             }
         }
+        g_variant_unref(properties);
     }
+    g_variant_unref(value);
 }
 
 /* Added the signal handler for gatt descriptor property changes

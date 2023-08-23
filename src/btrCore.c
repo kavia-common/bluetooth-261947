@@ -1149,6 +1149,15 @@ btrCore_PopulateListOfPairedDevices (
             if (btrCore_GenerateUniqueDeviceID(pstBTPairedDeviceInfo->deviceInfo[i_idx].pcAddress) == knownDevicesArr[j_idx].tDeviceId) {
                 knownDev_index_array[j_idx] = 1;
                 pairedDev_index_array[i_idx]= 1;
+		/* On successful auto-connection of external BT device post power off/on the bDeviceConnected flag
+		 * on knownDev array is not updated correctly. So added a below check to compare the connected status
+		 * of the device using bt-ifce layer data before updating the paired device info to upper layer.
+		 * TODO : We need to update the connected status(bDeviceConnected) on known device array in btrCore_OutTask
+		 * when we recieve the properties changed signal(bconnected) from bt-ifce layer.
+		 */
+                if (pstBTPairedDeviceInfo->deviceInfo[i_idx].bConnected != knownDevicesArr[j_idx].bDeviceConnected) {
+                    knownDevicesArr[j_idx].bDeviceConnected = pstBTPairedDeviceInfo->deviceInfo[i_idx].bConnected;
+                }
                 i_idx++;
             }
             else {
@@ -1156,6 +1165,9 @@ btrCore_PopulateListOfPairedDevices (
                     if (btrCore_GenerateUniqueDeviceID(pstBTPairedDeviceInfo->deviceInfo[k_idx].pcAddress) == knownDevicesArr[j_idx].tDeviceId) {
                         knownDev_index_array[j_idx] = 1;
                         pairedDev_index_array[k_idx]= 1;
+                        if (pstBTPairedDeviceInfo->deviceInfo[i_idx].bConnected != knownDevicesArr[j_idx].bDeviceConnected) {
+                            knownDevicesArr[j_idx].bDeviceConnected = pstBTPairedDeviceInfo->deviceInfo[i_idx].bConnected;
+                        }
                         break;
                     }
                 }

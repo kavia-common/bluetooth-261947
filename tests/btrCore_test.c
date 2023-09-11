@@ -152,7 +152,7 @@ DoSBCwrite (
 
                     switch (bit_channel_mode) {
                         case 0x00:
-                        bit_blocks /= 2; //revisit
+                        // CID 23429: Unused value (UNUSED_VALUE)
                         tmp = blocks * bitpool;
                         break;
                         case 0x01:
@@ -164,9 +164,7 @@ DoSBCwrite (
                         case 0x03:
                         tmp = blocks * bitpool + sub_bands;
                         break;
-                        default:
-                        close(fd);
-                        return 0;
+                        // CID 340936: Dead default in switch (DEADCODE)
                     }
 
                     computed_len = sub_bands + ((tmp + 7) / 8);
@@ -382,7 +380,8 @@ sendSBCFileOverBT (
 
         if (bytesLeft < mtuSize)
             bytesToSend = bytesLeft;
-
+        else
+            bytesToSend = mtuSize;
         timeout = poll (&pollout, 1, 1000); //delay 1s to allow others to update our state
 
         if (timeout == 0)
@@ -392,11 +391,17 @@ sendSBCFileOverBT (
 
         // write bluetooth
         if (timeout > 0) {
-            if (fread (encoded_buf, 1, bytesToSend, sbcFilePtr)) {
+            size_t bytes_read = fread(encoded_buf, 1, bytesToSend, sbcFilePtr); // CID 23344 : Ignoring number of bytes read (CHECKED_RETURN)
+            if (bytes_read <= 0) {
+                fprintf(stderr, "Error: End of file reached before reading all data.\n");
+                fclose(sbcFilePtr);
+                free(encoded_buf);
+                return;
             }
-            if (write(fd, encoded_buf, bytesToSend)) {
+            if (write(fd, encoded_buf, bytes_read)) {
             }
-            bytesLeft -= bytesToSend;
+            bytesLeft -= bytes_read;
+            sbcFilePtr = sbcFilePtr + bytes_read;
         }
 
         usleep(26000); //1ms delay //12.5 ms can hear words
@@ -970,7 +975,7 @@ main (
                 fprintf(stderr, "%d\t: %s -  We will send %s to BT FD %d \n", __LINE__, __FUNCTION__, sbcEncodedFileName, stAppData.iDataPath);
                 sendSBCFileOverBT(sbcEncodedFileName, stAppData.iDataPath, stAppData.iDataWriteMTU);
                 free(sbcEncodedFileName);
-                sbcEncodedFileName = NULL;
+                // CID 41344: Unused value (UNUSED_VALUE)
             }
             else {
                 fprintf(stderr, "%d\t: %s -  Invalid file location\n", __LINE__, __FUNCTION__);

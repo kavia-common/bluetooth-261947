@@ -29,6 +29,7 @@
 #include <stdint.h>
 #include <unistd.h>
 #include <sched.h>
+#include "safec_lib.h"
 
 #include <glib.h>
 
@@ -596,7 +597,8 @@ btrCore_AVMedia_DeallocateUnhandledBrowserMemory (
         apstBrowser = apstBrowser->pvAVMediaParentItem;
         free ((void*)ptr);
         //TODO: CID 44524 Out-of-bounds write (OVERRUN)
-        ui32ArrayIdx[--ui8LoopIdx]++;
+        if (ui8LoopIdx > 0) // CID 44524 Out-of-bounds write (OVERRUN)
+            ui32ArrayIdx[--ui8LoopIdx]++;
     }
 
     return 0;
@@ -660,6 +662,7 @@ btrCore_AVMedia_SwitchToMediaBrowserItem (
     stBTRCoreAVMediaItem*       curr     = 0;
     stBTRCoreAVMediaItem*       dest     = 0;
     int                         i32Ret   = -1;
+    errno_t safec_rc = -1;
 
     if (!apstlhBTRCoreAVM || !(dest=apstAVMediaItem)) {
         BTRCORELOG_ERROR ("Invalid Args!\n");
@@ -685,7 +688,9 @@ btrCore_AVMedia_SwitchToMediaBrowserItem (
                 curr = curr->pvAVMediaParentItem;
 
                 if (comnItemId != dest->ui32AVMediaItemId || curr->ui32AVMediaItemId != comnItemId) {
-                    strncpy (mediaItemPath[countIdx++], curr->pcAVMediaItemPath, BTRCORE_MAX_STR_LEN -1);
+                    safec_rc = strcpy_s (mediaItemPath[countIdx], BTRCORE_MAX_STR_LEN -1, curr->pcAVMediaItemPath); // CID 342542: String not null terminated (STRING_NULL)
+                    countIdx++;
+                    ERR_CHK(safec_rc);
                 }
                 if (curr->ui32AVMediaItemId == comnItemId) {
                     break;
@@ -702,7 +707,9 @@ btrCore_AVMedia_SwitchToMediaBrowserItem (
                 dest = dest->pvAVMediaParentItem;
 
                 if (comnItemId != dest->ui32AVMediaItemId) {
-                    strncpy (mediaItemPath[countIdx++], dest->pcAVMediaItemPath, BTRCORE_MAX_STR_LEN -1);
+                    safec_rc = strcpy_s (mediaItemPath[countIdx], BTRCORE_MAX_STR_LEN -1, dest->pcAVMediaItemPath);
+                    countIdx++;
+                    ERR_CHK(safec_rc);
                 }
                 else {
                     break;
@@ -2224,7 +2231,9 @@ BTRCore_AVMedia_GetMediaElementList (
                 aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].ui32AVMediaElementId   = lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->ui32AVMediaItemId;
                 aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].bIsPlayable            = lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->bIsMediaItemPlayable;
                 strncpy(aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].m_mediaElementName, lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
-                MEMCPY_S(&aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements++].m_mediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo),&lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx++]->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
+                MEMCPY_S(&aAVMediaElementInfoList->m_mediaElementInfo[m_numOfElements].m_mediaTrackInfo,sizeof(stBTRCoreAVMediaTrackInfo),&lpstBtAVMediaItem->pstAVMediaSubItems[aui16StartIdx]->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo)); // CID 330350, 330347: Evaluation order violation (EVALUATION_ORDER)
+                m_numOfElements++;
+                aui16StartIdx++;
             }
             else {
                 aui16StartIdx++;
@@ -3137,6 +3146,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
     stBTRCoreAVMediaHdl*            pstlhBTRCoreAVM = NULL;
     BOOLEAN                         postEvent       = FALSE;
     int                             i32BtRet        = 0;
+    errno_t safec_rc = -1;
 
     if (!apcBtDevAddr || !apstBtMediaStUpdate || !apUserData) {
        BTRCORELOG_ERROR ("enBTRCoreInvalidArg!!!\n");
@@ -3310,8 +3320,10 @@ btrCore_AVMedia_MediaStatusUpdateCb (
             switch (apstBtMediaStUpdate->aunBtOpIfceProp.enBtMediaPlayerProp) {
             case enBTMedPlayerPropName:
                 mediaStatus.eAVMediaState = eBTRCoreAVMediaPlyrName;
-                strncpy(lstAVMediaPlayer->m_mediaPlayerName, apstBtMediaStUpdate->m_mediaPlayerName, BTRCORE_MAX_STR_LEN - 1);
-                strncpy(mediaStatus.m_mediaPlayerName, lstAVMediaPlayer->m_mediaPlayerName, BTRCORE_MAX_STR_LEN - 1);
+                safec_rc = strcpy_s(lstAVMediaPlayer->m_mediaPlayerName, BTRCORE_MAX_STR_LEN - 1, apstBtMediaStUpdate->m_mediaPlayerName); // CID 341391: String not null terminated (STRING_NULL)
+                ERR_CHK(safec_rc);
+                safec_rc = strcpy_s(mediaStatus.m_mediaPlayerName, BTRCORE_MAX_STR_LEN - 1, lstAVMediaPlayer->m_mediaPlayerName);
+                ERR_CHK(safec_rc);
                 BTRCORELOG_DEBUG ("AV Media Player Name : %s\n", lstAVMediaPlayer->m_mediaPlayerName);
                 postEvent = TRUE;
                 break;
@@ -3650,6 +3662,7 @@ btrCore_AVMedia_MediaBrowserUpdateCb (
     stBTRCoreAVMediaItem**  ptrRoot         = NULL;
     int                     i32BtRet        = -1;
     BOOLEAN                 postEvent       = FALSE;
+    errno_t safec_rc = -1;
 
     stBTRCoreAVMediaStatusUpdate    mediaStatus;
     stBTRCoreAVMediaElementInfo*    mediaElement;
@@ -3684,8 +3697,10 @@ btrCore_AVMedia_MediaBrowserUpdateCb (
                 lpstBroswer->ui32AVMediaNumberOfItems   = 0;
                 lpstBroswer->eMediaItemType             = btrCore_AVMedia_MapFolderTypeToElementType (apstBtMediaBsrUpdate->eMediaFolderType);
                 lpstBroswer->ui32AVMediaItemId          = apstBtMediaBsrUpdate->ui32BTMediaItemId;
-                strncpy(lpstBroswer->pcAVMediaItemPath, apstBtMediaBsrUpdate->pcMediaItemPath, BTRCORE_MAX_STR_LEN -1);
-                strncpy(lpstBroswer->pcAVMediaItemName, apstBtMediaBsrUpdate->pcMediaItemName, BTRCORE_MAX_STR_LEN -1);
+                safec_rc = strcpy_s(lpstBroswer->pcAVMediaItemPath, BTRCORE_MAX_STR_LEN -1, apstBtMediaBsrUpdate->pcMediaItemPath);
+                ERR_CHK(safec_rc);
+                safec_rc = strcpy_s(lpstBroswer->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1, apstBtMediaBsrUpdate->pcMediaItemName); // CID 341569: String not null terminated (STRING_NULL)
+                ERR_CHK(safec_rc);
 
                 if ((lpstBroswer->bIsMediaItemPlayable = (apstBtMediaBsrUpdate->eMediaItemType == enBTMediaItemTypAudio))) {
                     MEMCPY_S(&lpstBroswer->mediaTrackInfo,sizeof(lpstBroswer->mediaTrackInfo), &apstBtMediaBsrUpdate->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
@@ -3705,7 +3720,8 @@ btrCore_AVMedia_MediaBrowserUpdateCb (
                 if ((mediaElement->bIsPlayable = lpstBroswer->bIsMediaItemPlayable)) {
                      MEMCPY_S(&mediaElement->m_mediaTrackInfo, sizeof(mediaElement->m_mediaTrackInfo),&lpstBroswer->mediaTrackInfo, sizeof(stBTRCoreAVMediaTrackInfo));
                 }
-                strncpy(mediaElement->m_mediaElementName, lpstBroswer->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
+                safec_rc = strcpy_s(mediaElement->m_mediaElementName, BTRCORE_MAX_STR_LEN -1, lpstBroswer->pcAVMediaItemName);
+                ERR_CHK(safec_rc);
                 postEvent = TRUE;
                 BTRCORELOG_DEBUG ("Storing Media Item %p:%s [ID: %llu]\n", lpstBroswer, lpstBroswer->pcAVMediaItemName, lpstBroswer->ui32AVMediaItemId);
             }

@@ -740,6 +740,7 @@ btrCore_AddDeviceToScannedDevicesArr (
 ) {
     int                 i;
     int                 count = 0;
+    errno_t safec_rc = -1;
     stBTRCoreBTDevice   lstFoundDevice;
 
     MEMSET_S(&lstFoundDevice, sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
@@ -752,9 +753,12 @@ btrCore_AddDeviceToScannedDevicesArr (
     lstFoundDevice.enDeviceType         = btrCore_MapClassIDtoDevClass(apstBTDeviceInfo->ui32Class);
     lstFoundDevice.ui32DevClassBtSpec   = apstBTDeviceInfo->ui32Class;
 
-    strncpy(lstFoundDevice.pcDeviceName,    apstBTDeviceInfo->pcName,       BD_NAME_LEN);
-    strncpy(lstFoundDevice.pcDeviceAddress, apstBTDeviceInfo->pcAddress,    BD_NAME_LEN);
-    strncpy(lstFoundDevice.pcDevicePath,    apstBTDeviceInfo->pcDevicePath, BD_NAME_LEN);
+    safec_rc = strcpy_s(lstFoundDevice.pcDeviceName,    BD_NAME_LEN,      apstBTDeviceInfo->pcName);
+    ERR_CHK(safec_rc);
+    safec_rc = strcpy_s(lstFoundDevice.pcDeviceAddress, BD_NAME_LEN,    apstBTDeviceInfo->pcAddress); // CID 340831: String not null terminated (STRING_NULL)
+    ERR_CHK(safec_rc);
+    safec_rc = strcpy_s(lstFoundDevice.pcDevicePath,    BD_NAME_LEN,  apstBTDeviceInfo->pcDevicePath);
+    ERR_CHK(safec_rc);
 
     if (lstFoundDevice.enDeviceType == enBTRCore_DC_Unknown && !strncmp(apstBTDeviceInfo->pcIcon,"input-gaming",strlen("input-gaming"))) {
         BTRCORELOG_INFO("HID Device detected based on PcIcon ...\n");
@@ -3557,6 +3561,7 @@ BTRCore_GetVersionInfo (
     stBTRCoreHdl*   pstlhBTRCore = NULL;
     char            lBtIfceName[BTRCORE_STR_LEN];
     char            lBtVersion[BTRCORE_STR_LEN];
+    errno_t safec_rc = -1;
 
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
@@ -3573,9 +3578,12 @@ BTRCore_GetVersionInfo (
     MEMSET_S(lBtVersion, BTRCORE_STR_LEN,  '\0', BTRCORE_STR_LEN);
 
     if (!BtrCore_BTGetIfceNameVersion(pstlhBTRCore->connHdl, lBtIfceName, lBtVersion)) {
-        strncpy(apcBtVersion, lBtIfceName, BTRCORE_STR_LEN -1);
-        strncat(apcBtVersion, "-", sizeof(apcBtVersion) - strlen(apcBtVersion) -1);
-        strncat(apcBtVersion, lBtVersion, strlen(lBtVersion));
+        safec_rc = strcpy_s(apcBtVersion, BTRCORE_STR_LEN-1, lBtIfceName);
+        ERR_CHK(safec_rc);
+        safec_rc = strcat_s(apcBtVersion, sizeof(apcBtVersion) - strlen(apcBtVersion) -1, "-"); // CID 340879: String not null terminated (STRING_NULL)
+        ERR_CHK(safec_rc);
+        safec_rc = strcat_s(apcBtVersion, strlen(lBtVersion), lBtVersion);
+        ERR_CHK(safec_rc);
         BTRCORELOG_INFO ("Ifce: %s Version: %s", lBtIfceName, lBtVersion);
         BTRCORELOG_INFO ("Out:  %s\n", apcBtVersion);
         return enBTRCoreSuccess;
@@ -3726,7 +3734,9 @@ BTRCore_GetListOfScannedDevices (
             BTRCORELOG_TRACE ("Rssi   : %d dbmV\n", pstlhBTRCore->stScannedDevicesArr[i].i32RSSI);
             btrCore_ShowSignalStrength(pstlhBTRCore->stScannedDevicesArr[i].i32RSSI);
 
-            MEMCPY_S(&pListOfScannedDevices->devices[pListOfScannedDevices->numberOfDevices++],sizeof(pListOfScannedDevices->devices[0]), &pstlhBTRCore->stScannedDevicesArr[i], sizeof (stBTRCoreBTDevice));
+            MEMCPY_S(&pListOfScannedDevices->devices[pListOfScannedDevices->numberOfDevices],sizeof(pListOfScannedDevices->devices[0]), &pstlhBTRCore->stScannedDevicesArr[i], sizeof (stBTRCoreBTDevice)); // CID 330348 : Evaluation order violation (EVALUATION_ORDER)
+            pListOfScannedDevices->numberOfDevices++;
+
             for (j = 0; j < BTRCORE_MAX_NUM_BT_DEVICES; j++) {
                 if (pListOfScannedDevices->devices[i].tDeviceId == pstlhBTRCore->stKnownDevicesArr[j].tDeviceId) {
                     pListOfScannedDevices->devices[i].bDeviceConnected = pstlhBTRCore->stKnownDevicesArr[j].bDeviceConnected;
@@ -5131,11 +5141,7 @@ BTRCore_SelectMediaElement (
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
         return enBTRCoreNotInitialized;
     }
-
-    if (aBtrMediaElementId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
-    }
+    // CID 44523: Unsigned compared against 0 (NO_EFFECT)
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
@@ -5238,10 +5244,7 @@ BTRCore_GetMediaElementList (
         return enBTRCoreNotInitialized;
     }
 
-    if (aBtrMediaElementId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
-    }
+    // CID 44534: Unsigned compared against 0 (NO_EFFECT)
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
@@ -5311,10 +5314,7 @@ BTRCore_SetMediaElementActive (
         return enBTRCoreNotInitialized;
     }
 
-    if (aBtrMediaElementId < 0) {
-        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
-        return enBTRCoreInvalidArg;
-    }
+    // CID 44531: Unsigned compared against 0 (NO_EFFECT)
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 

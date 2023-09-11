@@ -4834,7 +4834,7 @@ BtrCore_BTGetPairedDeviceInfo (
 
         dbus_connection_flush(pstlhBtIfce->pDBusConn);
         dbus_message_unref(lpDBusMsg);
-        lpDBusMsg = NULL;
+        // CID 342201: Unused value (UNUSED_VALUE)
 
         if (lpDBusPendC != NULL) {
             dbus_pending_call_block(lpDBusPendC);
@@ -5848,9 +5848,7 @@ BtrCore_BTUnRegisterMedia (
         else if (lBtMediaCodec == BT_MEDIA_CODEC_MPEG24) {
             lpBtMediaEpObjPath = BT_MEDIA_AAC_A2DP_SOURCE_ENDPOINT;
         }
-        else {
-            lpBtMediaEpObjPath = BT_MEDIA_SBC_A2DP_SOURCE_ENDPOINT;
-        }
+        // CID 23347: Logically dead code (DEADCODE)
         break;
     case enBTDevAudioSource:
         if (lBtMediaCodec == BT_MEDIA_CODEC_SBC) {
@@ -5862,20 +5860,13 @@ BtrCore_BTUnRegisterMedia (
         else if (lBtMediaCodec == BT_MEDIA_CODEC_MPEG24) {
             lpBtMediaEpObjPath = BT_MEDIA_AAC_A2DP_SINK_ENDPOINT;
         }
-        else {
-            lpBtMediaEpObjPath = BT_MEDIA_SBC_A2DP_SINK_ENDPOINT;
-        }
+        // CID 23347: Logically dead code (DEADCODE)
         break;
     case enBTDevHFPHeadset:
         if (lBtMediaCodec == BT_MEDIA_CODEC_PCM) {
             lpBtMediaEpObjPath = BT_MEDIA_PCM_HFP_AG_ENDPOINT;
         }
-        else if (lBtMediaCodec == BT_MEDIA_CODEC_SBC) {
-            lpBtMediaEpObjPath = BT_MEDIA_SBC_HFP_AG_ENDPOINT;
-        }
-        else {
-            lpBtMediaEpObjPath = BT_MEDIA_PCM_HFP_AG_ENDPOINT;
-        }
+        // CID 23347: Logically dead code (DEADCODE)
         break;
     case enBTDevHFPAudioGateway:
         lpBtMediaEpObjPath = BT_MEDIA_PCM_HFP_HS_ENDPOINT;
@@ -6061,6 +6052,7 @@ BtrCore_BTSetDevDataAckTimeout (
                 if (sscanf(lcpHciConLineTarget, " ACL %17s handle %hd", mac, &handle) != 2)
                 {
                     BTRCORELOG_ERROR("Failed to read one or more parameters from hcitool con\n");
+                    pclose(lHciConList); // CID 337636 : Resource leak (RESOURCE_LEAK)
                     return -1;
                 }
                 BTRCORELOG_DEBUG("MAC address: %s, handle: %d\n", mac, handle);
@@ -6082,6 +6074,7 @@ BtrCore_BTSetDevDataAckTimeout (
     if (deviceHandle == 0xFFFFu)
     {
         BTRCORELOG_ERROR("Could not find device in hcitool con");
+        pclose(lHciConList); // CID 337636 : Resource leak (RESOURCE_LEAK)
         return -1;
     }
     pclose(lHciConList);
@@ -6157,6 +6150,7 @@ BtrCore_BTDevMediaControlVolume (
     char                mediaOper[16]  = "\0";
     DBusMessage*        lpDBusMsg      = NULL;
     dbus_bool_t         lDBusOp;
+    errno_t safec_rc = -1;
 
     if (!apstBtIfceHdl || !apMediaControlPath) {
         BTRCORELOG_ERROR ("Invalid args!!!");
@@ -6165,10 +6159,12 @@ BtrCore_BTDevMediaControlVolume (
 
     switch (aenBTMediaOper) {
         case enBTMediaCtrlVolumeUp:
-            strcpy(mediaOper, "VolumeUp");
+            safec_rc = strcpy_s(mediaOper, sizeof(mediaOper), "VolumeUp"); // CID 347092: Calling risky function (DC.STRING_BUFFER)
+            ERR_CHK(safec_rc);
             break;
         case enBTMediaCtrlVolumeDown:
-            strcpy(mediaOper, "VolumeDown");
+            safec_rc = strcpy_s(mediaOper, sizeof(mediaOper), "VolumeDown");
+            ERR_CHK(safec_rc);
             break;
         default:
             BTRCORELOG_INFO("Invalid Methods ...\n");
@@ -7143,6 +7139,7 @@ BtrCore_BTPerformLeGattOp (
     char            lcBtGattOpString[64] = "\0";
     char*           lpBtGattInterface    = NULL;
     int             rc = 0;
+    errno_t safec_rc = -1;
 
     if (!apstBtIfceHdl || !apBtGattPath) {
        BTRCORELOG_ERROR ("LE Gatt Path is NULL!!!");
@@ -7348,7 +7345,8 @@ BtrCore_BTPerformLeGattOp (
             }
        }
        byteValue[u16idx] = '\0';
-       strncpy (rpLeOpRes, byteValue, BT_MAX_STR_LEN-1);
+       safec_rc = strcpy_s (rpLeOpRes, BT_MAX_STR_LEN-1, byteValue); // CID 23374: Logically dead code (DEADCODE)
+       ERR_CHK(safec_rc);
        BTRCORELOG_DEBUG ("rpLeOpRes : %s\n", rpLeOpRes);
        dbus_message_unref(lpDBusReply);
 

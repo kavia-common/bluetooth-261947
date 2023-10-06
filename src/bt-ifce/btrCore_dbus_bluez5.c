@@ -32,10 +32,11 @@
 #include <unistd.h>
 #include <stdbool.h>
 #include <limits.h>
-
+#include <ctype.h>
+#include <libudev.h>
 /* External Library Headers */
 #include <dbus/dbus.h>
-
+#include <linux/hiddev.h>
 /* Interface lib Headers */
 #include "btrCore_logger.h"
 #include "safec_lib.h"
@@ -74,6 +75,8 @@
 #define BT_DBUS_BLUEZ_LE_ADV_PATH           "org.bluez.LEAdvertisement1"
 #define BT_DBUS_BLUEZ_LE_ADV_MGR_PATH       "org.bluez.LEAdvertisingManager1"
 
+#define BT_DBUS_BLUEZ_BATTERY_PATH           "org.bluez.Battery1"
+
 #define BT_MEDIA_SBC_A2DP_SINK_ENDPOINT     "/MediaEndpoint/SBC/A2DP/Sink"
 #define BT_MEDIA_SBC_A2DP_SOURCE_ENDPOINT   "/MediaEndpoint/SBC/A2DP/Source"
 #define BT_MEDIA_MP3_A2DP_SINK_ENDPOINT     "/MediaEndpoint/Mp3/A2DP/Sink"
@@ -92,6 +95,7 @@
 #define BT_BLUEZ_VERSION_5_54               "5.54"
 #define BT_BLUEZ_VERSION_5_55               "5.55"
 
+#define MAC_ADDRESS_LENGTH 18
 
 typedef struct _stBTMediaInfo {
     unsigned char   ui8Codec;
@@ -5611,8 +5615,174 @@ BtrCore_BTDisableEnhancedRetransmissionMode (
 
     return i32OpRet;
 }
+static int
+BtrCore_BTGetBatteryFromHid(unsigned char * pDeviceBatteryLevel, char * pcMacAddress)
+{
+    struct udev *udev_context = NULL;
+    struct udev_device *dev = NULL;
+    struct udev_enumerate *enumerate_context = NULL;
+    struct udev_list_entry *battery_devices = NULL, *dev_list_entry = NULL, *value_entry = NULL;
+    const char *path;
+    if (!pcMacAddress || !pcMacAddress)
+    {
+        BTRCORELOG_ERROR("Either mac or battery lavel is null, could not get battery from power supply file\n");
+        return -1;
+    }
+    udev_context = udev_new();
+    if (!udev_context) {
+        BTRCORELOG_ERROR("Cannot create udev context.\n");
+        return -1;
+    }
+    enumerate_context = udev_enumerate_new(udev_context);
+    if (!enumerate_context) {
+        BTRCORELOG_ERROR("Cannot create enumerate context.\n");
+        udev_unref(udev_context);
+        return -1;
+    }
+
+    udev_enumerate_add_match_subsystem(enumerate_context, "power_supply");
+    udev_enumerate_scan_devices(enumerate_context);
+
+    battery_devices = udev_enumerate_get_list_entry(enumerate_context);
+    if (!battery_devices) {
+        BTRCORELOG_ERROR("Failed to get device list, no hid devices connected\n");
+        udev_enumerate_unref(enumerate_context);
+        udev_unref(udev_context);
+        return -1;
+    }
+    udev_list_entry_foreach(dev_list_entry, battery_devices) {
+        path = udev_list_entry_get_name(dev_list_entry);
+        if (strstr(path, pcMacAddress))
+        {
+            dev = udev_device_new_from_syspath(udev_context, path);
+            BTRCORELOG_INFO("Querying path for battery: %s\n", udev_device_get_devpath(dev));
+            udev_list_entry_foreach(value_entry, udev_device_get_properties_list_entry(dev)) {
+       
+                if (strstr(udev_list_entry_get_name(value_entry), "POWER_SUPPLY_CAPACITY"))
+                {
+                    BTRCORELOG_DEBUG("PROPERTY:%s VALUE:%s\n",udev_list_entry_get_name(value_entry), udev_list_entry_get_value(value_entry)); 
+                    BTRCORELOG_INFO("Found battery level: %ld\n", strtol(udev_list_entry_get_value(value_entry),NULL, 10));
+                    *pDeviceBatteryLevel = strtol(udev_list_entry_get_value(value_entry),NULL, 10);
+                    udev_device_unref(dev);
+                    udev_enumerate_unref(enumerate_context);
+                    udev_unref(udev_context);
+                    return 0;
+                }
+            }
+            BTRCORELOG_ERROR("Could not get capacity from %s\n", path);
+            udev_device_unref(dev);
+            udev_enumerate_unref(enumerate_context);
+            udev_unref(udev_context);
+            return -1;
+        }
+    }
+    BTRCORELOG_ERROR("Requested device not found\n");
+    udev_enumerate_unref(enumerate_context);
+    udev_unref(udev_context);
+    return -1;
+}
 
 
+int BtrCore_BTGetBatteryLevel (
+    void*        apstBtIfceHdl,
+    const char*  lpcBTRCoreBTDevicePath,
+    unsigned char * pDeviceBatteryLevel
+)
+{
+    stBtIfceHdl*        pstlhBtIfce = (stBtIfceHdl*)apstBtIfceHdl;
+    DBusMessage*        lpDBusMsg   = NULL;
+    DBusMessage*        lpDBusReply = NULL;
+    DBusError           lDBusErr;
+    DBusMessageIter     args;
+    DBusMessageIter     lDBusReplyIter;
+    DBusMessageIter     element;
+    int                 dbus_type = DBUS_TYPE_INVALID;
+    int                 propertyValue;
+    char                pcMacAddress[MAC_ADDRESS_LENGTH];
+    
+
+    const char * pDeviceInterface = BT_DBUS_BLUEZ_BATTERY_PATH;
+    const char * pDeviceCommand = "Percentage";
+    if (!apstBtIfceHdl || !lpcBTRCoreBTDevicePath || !pDeviceBatteryLevel )
+    {
+        return -1;
+    }
+    //try and read battery level for path
+    lpDBusMsg = dbus_message_new_method_call(BT_DBUS_BLUEZ_PATH,
+                                             lpcBTRCoreBTDevicePath,
+                                             DBUS_INTERFACE_PROPERTIES,
+                                             "Get");
+
+    dbus_message_iter_init_append(lpDBusMsg, &args);
+    dbus_message_append_args(lpDBusMsg, DBUS_TYPE_STRING, &pDeviceInterface, DBUS_TYPE_INVALID);
+    dbus_message_append_args(lpDBusMsg, DBUS_TYPE_STRING, &pDeviceCommand, DBUS_TYPE_INVALID);
+
+    if (!lpDBusMsg) {
+        BTRCORELOG_ERROR ("Can't allocate new method call\n");
+        return -1;
+    }
+    dbus_error_init(&lDBusErr);
+        lpDBusReply = dbus_connection_send_with_reply_and_block (pstlhBtIfce->pDBusConn, lpDBusMsg, -1, &lDBusErr);
+    dbus_message_unref(lpDBusMsg);
+
+    if (!lpDBusReply) {
+        BTRCORELOG_ERROR ("lpDBusReply Null\n");
+        btrCore_BTHandleDusError(&lDBusErr, __LINE__, __FUNCTION__);
+        //no battery information from bluez attempt to read from power_supply
+        //get pcMacAddres from path
+        sscanf(lpcBTRCoreBTDevicePath, "/org/bluez/hci0/dev_%2s_%2s_%2s_%2s_%2s_%2s", &pcMacAddress[0],
+                                                              &pcMacAddress[3],
+                                                              &pcMacAddress[6],
+                                                              &pcMacAddress[9],
+                                                              &pcMacAddress[12],
+                                                              &pcMacAddress[15] );
+        for (unsigned char i = 2; i < MAC_ADDRESS_LENGTH - 3; i+=3)
+            pcMacAddress[i] = ':';
+        for (unsigned char i = 0; i < MAC_ADDRESS_LENGTH; i++)
+            pcMacAddress[i] = tolower(pcMacAddress[i]);
+        if(!BtrCore_BTGetBatteryFromHid(pDeviceBatteryLevel, pcMacAddress))
+        {
+            BTRCORELOG_INFO("Battery level read from power_supply subsystem\n");
+            return 0;
+        }
+        else {
+            BTRCORELOG_ERROR("Could not get battery level from bluez or power_supply subsystem, is device connected?\n");
+            *pDeviceBatteryLevel = 0;
+            return -1;
+        }
+    }
+
+   dbus_connection_flush(pstlhBtIfce->pDBusConn);
+
+    dbus_message_iter_init(lpDBusReply, &lDBusReplyIter);            // lpDBusMsg is pointer to dbus message received
+    if ((dbus_message_iter_get_arg_type (&lDBusReplyIter)) == DBUS_TYPE_INVALID) {
+        BTRCORELOG_ERROR ("DBUS_TYPE_INVALID\n");
+        dbus_message_unref(lpDBusReply);
+        return -1;
+    }
+
+    dbus_message_iter_recurse(&lDBusReplyIter, &element);            // pointer to first element of the dbus messge received
+    dbus_type = dbus_message_iter_get_arg_type(&element);
+
+    if (DBUS_TYPE_STRING      == dbus_type ||
+        DBUS_TYPE_UINT32      == dbus_type ||
+        DBUS_TYPE_BOOLEAN     == dbus_type ||
+        DBUS_TYPE_OBJECT_PATH == dbus_type ||
+        DBUS_TYPE_UINT16      == dbus_type ||
+        DBUS_TYPE_UINT64      == dbus_type ||
+        DBUS_TYPE_INT16       == dbus_type ||
+        DBUS_TYPE_INT32       == dbus_type ||
+        DBUS_TYPE_INT64       == dbus_type ||
+        DBUS_TYPE_BYTE        == dbus_type ||
+        DBUS_TYPE_DOUBLE      == dbus_type) {
+            
+          dbus_message_iter_get_basic(&element, &propertyValue);
+    }
+
+    dbus_message_unref(lpDBusReply);
+    *pDeviceBatteryLevel = propertyValue;
+    return 0;
+}
 int
 BtrCore_BTRegisterMedia (
     void*           apstBtIfceHdl,

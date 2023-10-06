@@ -1199,6 +1199,18 @@ int   BtrCore_BTEnableEnhancedRetransmissionMode (void* apstBtIfceHdl);
 int   BtrCore_BTDisableEnhancedRetransmissionMode (void* apstBtIfceHdl);
 
 /**
+ * @brief  This API is used to get the battery level of a device.
+ *
+ * @param[in] apstBtIfceHdl            The DBus/GDBus interface struct.
+ * @param[in] lpcBTRCoreBTDevicePath   The path to the remote device
+ * @param[out] pDeviceBatteryLevel     Stores the returned battery level
+ *
+ * @return Returns the status of the operation.
+ * @retval Returns 0 on success, -1 error code otherwise.
+ */
+int BtrCore_BTGetBatteryLevel ( void*   apstBtIfceHdl, const char*  lpcBTRCoreBTDevicePath, unsigned char * pDeviceBatteryLevel);
+
+/**
  * @brief  This API is used to register a media device.
  *
  * @param[in] apBtConn                    The DBus/GDBus connection handle as returned by BtrCore_BTInitGetConnection.

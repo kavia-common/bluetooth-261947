@@ -334,6 +334,7 @@ typedef struct _stBTRCoreBTDevice {
     char                          pcDevicePath[BD_NAME_LEN+1];
     stBTRCoreSupportedServiceList stDeviceProfile;
     stBTRCoreAdServiceData        stAdServiceData[BTRCORE_MAX_DEVICE_PROFILE];
+    unsigned char                 ui8batteryLevel;
 } stBTRCoreBTDevice;
 
 typedef struct _stBTRCoreScannedDevicesCount {
@@ -941,6 +942,18 @@ enBTRCoreRet BTRCore_GetDeviceDisconnected (tBTRCoreHandle hBTRCore, tBTRCoreDev
 enBTRCoreRet BTRCore_GetDeviceTypeClass (tBTRCoreHandle hBTRCore, tBTRCoreDevId aBTRCoreDevId, enBTRCoreDeviceType* apenBTRCoreDevTy, enBTRCoreDeviceClass* apenBTRCoreDevCl);
 
 /**
+ * @brief  This API returns the battery level of the specified device as a percentage.
+ *
+ * @param[in]  hBTRCore                Bluetooth core handle.
+ * @param[in]  aBTRCoreDevId           Device Id of the remote device.
+ * @param[in]  aenBTRCoreDevType       Type of bluetooth device HFP(Hands Free Profile) headset, audio source etc.
+ * @param[out] pDeviceBatteryLevel     Stores the found battery level
+ *
+ * @return  Returns the status of the operation.
+ * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
+ */
+enBTRCoreRet BTRCore_GetDeviceBatteryLevel ( tBTRCoreHandle hBTRCore, tBTRCoreDevId aBTRCoreDevId, enBTRCoreDeviceType aenBTRCoreDevType, unsigned char * pDeviceBatteryLevel);
+/**
  * @brief  This API returns current media info that includes the codec info, channel modes, subbands etc.
  *
  * @param[in]  hBTRCore                Bluetooth core handle.
@@ -990,6 +1003,16 @@ enBTRCoreRet BTRCore_ReleaseDeviceDataPath(tBTRCoreHandle hBTRCore, tBTRCoreDevI
  * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
  */
 enBTRCoreRet BTRCore_SetDeviceDataAckTimeout(tBTRCoreHandle hBTRCore, unsigned int aui32AckTOutms);
+
+/**
+ * @brief  This API starts the battery level thread to start querying battery levels for a newly connected device.
+ *
+ * @param[in]  hBTRCore           Bluetooth core handle.
+ *
+ * @return  Returns the status of the operation.
+ * @retval  Returns enBTRCoreSuccess on success, appropriate error code otherwise.
+ */
+enBTRCoreRet BTRCore_newBatteryLevelDevice (tBTRCoreHandle apsthBTRCore);
 
 /**
  * @brief  This API is used to perform media control operations like play, pause, NExt, Previous, Rewind etc.

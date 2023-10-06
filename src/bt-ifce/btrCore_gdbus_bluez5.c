@@ -2850,7 +2850,16 @@ BtrCore_BTRegisterMedia (
     return 0;
 }
 
-
+int BtrCore_BTGetBatteryLevel (
+    void*        apstBtIfceHdl,
+    const char*  lpcBTRCoreBTDevicePath,
+    unsigned char * pDeviceBatteryLevel
+)
+{
+    BTRCORELOG_ERROR("Function not yet implemented\n");
+    *pDeviceBatteryLevel = 0;
+    return -1;
+}
 int
 BtrCore_BTUnRegisterMedia (
     void*           apstBtIfceHdl,

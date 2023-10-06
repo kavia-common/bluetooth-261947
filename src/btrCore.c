@@ -52,6 +52,12 @@
 int b_rdk_logger_enabled = 0;
 #endif
 
+/*Local defines*/
+#define BTRCORE_LOW_BATTERY_THRESHOLD 10
+#define BTRCORE_LOW_BATTERY_REFRESH_INTERVAL 60
+#define BTRCORE_BATTERY_REFRESH_INTERVAL 300
+#define BATTERY_LEVEL_RETRY_ATTEMPTS 6
+#define BATTERY_LEVEL_NOT_FOUND_REFRESH_INTERVAL 5
 /* Local types */
 //TODO: Move to a private header
 typedef enum _enBTRCoreTaskOp {
@@ -147,6 +153,11 @@ typedef struct _stBTRCoreHdl {
     enBTRCoreDeviceType             aenDeviceDiscoveryType;
     unsigned long long int          skipDeviceDiscUpdate;
 
+    GMutex                          batteryLevelMutex;
+    GThread *                       batteryLevelThread;
+    unsigned short                  batteryLevelRefreshInterval;
+    GCond                           batteryLevelCond;
+    BOOLEAN                         batteryLevelThreadExit;
 } stBTRCoreHdl;
 
 
@@ -183,10 +194,12 @@ static eBTRCoreMedElementType btrCore_GetMediaElementType (eBTRCoreAVMElementTyp
 
 static enBTRCoreRet btrCore_RunTaskAddOp (GAsyncQueue* apRunTaskGAq, enBTRCoreTaskOp aenRunTaskOp, enBTRCoreTaskProcessType aenRunTaskPT, void* apvRunTaskInData);
 static enBTRCoreRet btrCore_OutTaskAddOp (GAsyncQueue* apOutTaskGAq, enBTRCoreTaskOp aenOutTaskOp, enBTRCoreTaskProcessType aenOutTaskPT, void* apvOutTaskInData);
+static enBTRCoreRet btrCore_updateBatteryLevelsForConnectedDevices ( stBTRCoreHdl* apsthBTRCore, unsigned char * ui8NumberDevicesAvailable, BOOLEAN * bLowBatteryDeviceFound);
 
 /* Local Op Threads Prototypes */
 static gpointer btrCore_RunTask (gpointer apsthBTRCore);
 static gpointer btrCore_OutTask (gpointer apsthBTRCore);
+static gpointer btrCore_BatteryLevelThread( gpointer apsthBTRCore);
 
 /* Incoming Callbacks Prototypes */
 static int btrCore_BTAdapterStatusUpdateCb (enBTAdapterProp aeBtAdapterProp, stBTAdapterInfo* apstBTAdapterInfo,  void* apUserData);
@@ -197,7 +210,6 @@ static int btrCore_BTDeviceAuthenticationCb (enBTDeviceType  aeBtDeviceType, stB
 static enBTRCoreRet btrCore_BTMediaStatusUpdateCb (stBTRCoreAVMediaStatusUpdate* apMediaStreamStatus, const char*  apBtdevAddr, void* apUserData);
 #endif
 static enBTRCoreRet btrCore_BTLeStatusUpdateCb (stBTRCoreLeGattInfo* apstBtrLeInfo, const char*  apcBtdevAddr, void* apvUserData);
-
 
 /* Static Function Definition */
 static void
@@ -1819,6 +1831,53 @@ btrCore_OutTaskAddOp (
     return enBTRCoreSuccess;
 }
 
+static enBTRCoreRet
+btrCore_updateBatteryLevelsForConnectedDevices (
+    stBTRCoreHdl* apsthBTRCore,
+    unsigned char * ui8NumberDevicesAvailable,
+    BOOLEAN * bLowBatteryDeviceFound
+)
+{
+    unsigned char batteryLevel, i;
+    enBTRCoreRet enBTRCoreRetVal;
+    if (!apsthBTRCore || !ui8NumberDevicesAvailable ||  !bLowBatteryDeviceFound)
+    {
+        BTRCORELOG_ERROR("Invalid arguments, can't update battery levels\n");
+        return enBTRCoreInvalidArg;
+    }
+    *ui8NumberDevicesAvailable = 0;
+    *bLowBatteryDeviceFound = FALSE;
+    for (i = 0; i < BTRCORE_MAX_NUM_BT_DEVICES; i++) {
+        if ((apsthBTRCore->stKnownDevicesArr[i].tDeviceId != 0) && 
+            (apsthBTRCore->stKnownDevicesArr[i].bDeviceConnected == 1) && 
+            (btrCore_MapDevClassToDevType(apsthBTRCore->stKnownDevicesArr[i].enDeviceType) == enBTRCoreHID))
+            {
+                (*ui8NumberDevicesAvailable)++;
+                enBTRCoreRetVal = BTRCore_GetDeviceBatteryLevel(apsthBTRCore, apsthBTRCore->stKnownDevicesArr[i].tDeviceId, enBTRCoreHID, &batteryLevel);
+                if (enBTRCoreRetVal == enBTRCoreSuccess)
+                {
+                    g_mutex_lock(&apsthBTRCore->batteryLevelMutex);
+                    apsthBTRCore->stKnownDevicesArr[i].ui8batteryLevel = batteryLevel;
+                    g_mutex_unlock(&apsthBTRCore->batteryLevelMutex);
+                    BTRCORELOG_INFO("updating battery level for device %lld to %d\n", apsthBTRCore->stKnownDevicesArr[i].tDeviceId, batteryLevel);
+                    if (batteryLevel <= BTRCORE_LOW_BATTERY_THRESHOLD)
+                    {
+                        *bLowBatteryDeviceFound = TRUE;
+                    }
+                } 
+                else 
+                {
+                    BTRCORELOG_TRACE("Failed to read battery level for %lld - not updating\n", apsthBTRCore->stKnownDevicesArr[i].tDeviceId);
+                }
+            }
+            else if (apsthBTRCore->stKnownDevicesArr[i].tDeviceId != 0)
+            {
+                BTRCORELOG_TRACE("Not trying to read battery level for %lld - either not connected or supported\n", apsthBTRCore->stKnownDevicesArr[i].tDeviceId);
+            }
+    }
+    return enBTRCoreSuccess;
+}
+
 
 /*  Local Op Threads */
 static gpointer
@@ -2683,6 +2742,75 @@ btrCore_OutTask (
     return (gpointer)penExitStatusOutTask;
 }
 
+static gpointer
+btrCore_BatteryLevelThread (
+    gpointer        apsthBTRCore
+) {
+    stBTRCoreHdl* lpstlhBTRCore = (stBTRCoreHdl*)apsthBTRCore;
+    unsigned char ui8NumberDevicesAvailable = 1;
+    BOOLEAN bLowBatteryDeviceFound = FALSE;
+    int64_t i64EndWaitTime;
+    uint8_t ui8RetriesForNewThread = BATTERY_LEVEL_RETRY_ATTEMPTS;
+    BTRCORELOG_DEBUG("Battery thread started");
+    while (ui8NumberDevicesAvailable != 0)
+    {
+        BTRCORELOG_TRACE("Battery thread woken");
+        g_mutex_lock(&lpstlhBTRCore->batteryLevelMutex);
+        if(lpstlhBTRCore->batteryLevelThreadExit)
+        {
+            g_mutex_unlock(&lpstlhBTRCore->batteryLevelMutex);
+            break;
+        }
+        g_mutex_unlock(&lpstlhBTRCore->batteryLevelMutex);
+
+        sleep(1); //sleep for 1 second to ensure connection parameters completely
+        if( btrCore_updateBatteryLevelsForConnectedDevices(lpstlhBTRCore, &ui8NumberDevicesAvailable, &bLowBatteryDeviceFound) == enBTRCoreSuccess)
+        {
+            BTRCORELOG_INFO("Battery levels successfully updated\n");
+            lpstlhBTRCore->batteryLevelRefreshInterval = (bLowBatteryDeviceFound) ? BTRCORE_LOW_BATTERY_REFRESH_INTERVAL : BTRCORE_BATTERY_REFRESH_INTERVAL;
+            if (!ui8NumberDevicesAvailable)
+            {
+                // if the thread is just started but can't read battery level try again every 5 seconds for 30 seconds
+                if (ui8RetriesForNewThread)
+                {
+                    ui8RetriesForNewThread--;
+                    lpstlhBTRCore->batteryLevelRefreshInterval = BATTERY_LEVEL_NOT_FOUND_REFRESH_INTERVAL;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            else 
+            {
+                ui8RetriesForNewThread = 0;
+            }
+        }
+        i64EndWaitTime = g_get_monotonic_time() + lpstlhBTRCore->batteryLevelRefreshInterval * G_TIME_SPAN_SECOND;
+        g_mutex_lock(&lpstlhBTRCore->batteryLevelMutex);
+        g_cond_wait_until(&lpstlhBTRCore->batteryLevelCond, &lpstlhBTRCore->batteryLevelMutex, i64EndWaitTime);
+        g_mutex_unlock(&lpstlhBTRCore->batteryLevelMutex);
+    }
+    if (!ui8NumberDevicesAvailable)
+    {
+        BTRCORELOG_INFO("No available devices to read battery level, exiting thread\n");
+        //if there is no join waiting for this to exit, handle own resources
+        g_mutex_lock(&lpstlhBTRCore->batteryLevelMutex);
+        if(lpstlhBTRCore->batteryLevelThread)
+        {
+            g_thread_unref(lpstlhBTRCore->batteryLevelThread);
+            lpstlhBTRCore->batteryLevelThread = NULL;
+        }
+        g_mutex_unlock(&lpstlhBTRCore->batteryLevelMutex);
+    }
+    else 
+    {
+        BTRCORELOG_INFO("Thread exited due to modeule deInit\n");
+        //there is a thread waiting, don't free own resources
+    }
+    
+    return NULL;
+}
 
 /*  Interfaces  */
 enBTRCoreRet
@@ -2766,7 +2894,8 @@ BTRCore_Init (
         BTRCORELOG_ERROR("Failure btrCore_RunTaskAddOp enBTRCoreTaskOpStart enBTRCoreTaskPTUnknown\n");
     }
 
-
+    g_mutex_init(&pstlhBTRCore->batteryLevelMutex);
+    g_cond_init(&pstlhBTRCore->batteryLevelCond);
     sched_yield();
 
 
@@ -2874,6 +3003,7 @@ BTRCore_DeInit (
     enBTRCoreRet    lenBTRCoreRet = enBTRCoreSuccess;
 
     stBTRCoreHdl*   pstlhBTRCore = NULL;
+    GThread *       batteryLevelThreadCopy;
     int             i;
 
     if (!hBTRCore) {
@@ -2935,8 +3065,24 @@ BTRCore_DeInit (
         g_async_queue_unref(pstlhBTRCore->pGAQueueOutTask);
         pstlhBTRCore->pGAQueueOutTask = NULL;
     }
-
-
+    g_mutex_lock(&pstlhBTRCore->batteryLevelMutex);
+    if (pstlhBTRCore->batteryLevelThread)
+    {
+        pstlhBTRCore->batteryLevelThreadExit = TRUE;
+        batteryLevelThreadCopy = pstlhBTRCore->batteryLevelThread;
+        pstlhBTRCore->batteryLevelThread = NULL;
+        g_cond_signal(&pstlhBTRCore->batteryLevelCond);
+        g_mutex_unlock(&pstlhBTRCore->batteryLevelMutex);
+        g_thread_join(batteryLevelThreadCopy);
+        batteryLevelThreadCopy = NULL;
+        
+    }
+    else
+    {
+        g_mutex_unlock(&pstlhBTRCore->batteryLevelMutex);
+    }
+    g_mutex_clear(&pstlhBTRCore->batteryLevelMutex);
+    g_cond_clear(&pstlhBTRCore->batteryLevelCond);
     /* Free any memory allotted for use in BTRCore */
 
     /* DeInitialize BTRCore SubSystems - AVMedia/Telemetry..etc. */
@@ -3969,16 +4115,57 @@ BTRCore_GetListOfPairedDevices (
 
     if (btrCore_PopulateListOfPairedDevices(pstlhBTRCore, pstlhBTRCore->curAdapterPath) == enBTRCoreSuccess) {
         pListOfDevices->numberOfDevices = pstlhBTRCore->numOfPairedDevices;
+        g_mutex_lock(&pstlhBTRCore->batteryLevelMutex);
         for (i32DevIdx = 0; i32DevIdx < pListOfDevices->numberOfDevices; i32DevIdx++) {
             MEMCPY_S(&pListOfDevices->devices[i32DevIdx],sizeof(pListOfDevices->devices[0]), &pstlhBTRCore->stKnownDevicesArr[i32DevIdx], sizeof(stBTRCoreBTDevice));
         }
-
+        g_mutex_unlock(&pstlhBTRCore->batteryLevelMutex);
         return enBTRCoreSuccess;
     }
 
     return enBTRCoreFailure;
 }
+enBTRCoreRet
+BTRCore_GetDeviceBatteryLevel (
+    tBTRCoreHandle     hBTRCore,
+    tBTRCoreDevId      aBTRCoreDevId,
+    enBTRCoreDeviceType     aenBTRCoreDevType,
+    unsigned char *    pDeviceBatteryLevel
+)
+{
+    stBTRCoreHdl*           pstlhBTRCore            = NULL;
+    enBTRCoreRet            lenBTRCoreRet           = enBTRCoreFailure;
+    enBTDeviceType          lenBTDeviceType         = enBTDevUnknown;
+    stBTRCoreBTDevice*      lpstBTRCoreBTDevice     = NULL;
+    stBTRCoreDevStateInfo*  lpstBTRCoreDevStateInfo = NULL;
+    const char*             lpcBTRCoreBTDevicePath  = NULL;
+    const char*             lpcBTRCoreBTDeviceName  = NULL;
 
+
+    if (!hBTRCore) {
+        BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
+        return enBTRCoreNotInitialized;
+    }
+    if (!pDeviceBatteryLevel) {
+        BTRCORELOG_ERROR ("enBTRCoreInvalidArg\n");
+        return enBTRCoreInvalidArg;
+    }
+    pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+
+    if ((lenBTRCoreRet = btrCore_GetDeviceInfo(pstlhBTRCore, aBTRCoreDevId, aenBTRCoreDevType,
+                                               &lenBTDeviceType, &lpstBTRCoreBTDevice, &lpstBTRCoreDevStateInfo,
+                                               &lpcBTRCoreBTDevicePath, &lpcBTRCoreBTDeviceName)) != enBTRCoreSuccess) {
+        BTRCORELOG_ERROR ("Failed to Get Device Information - %llu\n", aBTRCoreDevId);
+        return lenBTRCoreRet;
+    }
+
+    if(BtrCore_BTGetBatteryLevel(pstlhBTRCore->connHdl, lpcBTRCoreBTDevicePath, pDeviceBatteryLevel))
+    {
+        BTRCORELOG_ERROR ("Failed to Get Device Battery level - %llu\n", aBTRCoreDevId);
+        return enBTRCoreFailure;
+    }
+    return enBTRCoreSuccess;
+}
 
 enBTRCoreRet
 BTRCore_FindDevice (
@@ -4460,6 +4647,35 @@ BTRCore_GetDeviceTypeClass (
     return enBTRCoreSuccess;
 }
 
+enBTRCoreRet BTRCore_newBatteryLevelDevice (tBTRCoreHandle hBTRCore)
+{
+
+    stBTRCoreHdl* lpstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
+    if (lpstlhBTRCore == NULL)
+    {
+        BTRCORELOG_ERROR("Invalid arguments, cannot operate on battery level\n");
+        return enBTRCoreInvalidArg;
+    }
+    //if not already started initialise the update batterylevel thread
+    if (lpstlhBTRCore->batteryLevelThread == NULL)
+    {
+        BTRCORELOG_TRACE("Starting battery level thread\n");
+        lpstlhBTRCore->batteryLevelThread  = g_thread_new("btrCore_BatteryLevelThread", btrCore_BatteryLevelThread, (gpointer)lpstlhBTRCore);
+        if (lpstlhBTRCore->batteryLevelThread != NULL)
+        {
+            BTRCORELOG_DEBUG("Battery thread created successfully\n");
+        }
+        return enBTRCoreSuccess;
+    }
+    else
+    {
+        BTRCORELOG_DEBUG("Signalling battery level thread to refresh battery level\n");
+        g_mutex_lock(&lpstlhBTRCore->batteryLevelMutex);
+        g_cond_signal(&lpstlhBTRCore->batteryLevelCond); // wake battery level thread to refresh battery levels
+        g_mutex_unlock(&lpstlhBTRCore->batteryLevelMutex);
+    }
+    return enBTRCoreSuccess;
+}
 
 enBTRCoreRet
 BTRCore_GetDeviceMediaInfo (

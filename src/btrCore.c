@@ -6242,21 +6242,22 @@ btrCore_BTDeviceStatusUpdateCb (
                 strncpy(FoundDevice.pcDeviceName,    apstBTDeviceInfo->pcName,       BD_NAME_LEN);
                 strncpy(FoundDevice.pcDeviceAddress, apstBTDeviceInfo->pcAddress,    BD_NAME_LEN);
 
-                if (((lenBTRCoreDevType == enBTRCoreSpeakers) || (lenBTRCoreDevType == enBTRCoreHeadSet)) &&
-                        btrCore_IsDevNameSameAsAddress(&FoundDevice)) {
-                    BTRCORELOG_INFO("pcName - %s pcAddress - %s DeviceType - %d skipCount - %lld\n",apstBTDeviceInfo->pcName,apstBTDeviceInfo->pcAddress,lenBTRCoreDevType,lpstlhBTRCore->skipDeviceDiscUpdate);
+                if(btrCore_IsDevNameSameAsAddress(&FoundDevice)) {
+                    if ((lenBTRCoreDevType == enBTRCoreSpeakers) || (lenBTRCoreDevType == enBTRCoreHeadSet) || (enBTRCoreHID == lenBTRCoreDevType)) {
+                        BTRCORELOG_INFO("pcName - %s pcAddress - %s DeviceType - %d skipCount - %lld\n",apstBTDeviceInfo->pcName,apstBTDeviceInfo->pcAddress,lenBTRCoreDevType,lpstlhBTRCore->skipDeviceDiscUpdate);
 
-                    // NOTE: This increments across devices (not on a per device basis), if we have 5 devices which broadcast name as MAC address 
-                    // then the 5th RSSI update across devices only will be processed 
-                    lpstlhBTRCore->skipDeviceDiscUpdate++;
-                    if (lpstlhBTRCore->skipDeviceDiscUpdate % 5 == 0) {
+                        // NOTE: This increments across devices (not on a per device basis), if we have 5 devices which broadcast name as MAC address
+                        // then the 5th RSSI update across devices only will be processed. This is temporary fix. need to change the code for each device.
+                        lpstlhBTRCore->skipDeviceDiscUpdate++;
+                        if (lpstlhBTRCore->skipDeviceDiscUpdate % 5 == 0) {
 
-                        if ((lenBTRCoreRet = btrCore_OutTaskAddOp(lpstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpProcess, enBTRCoreTaskPTcBDeviceDisc,  &lstOTskInData)) != enBTRCoreSuccess) {
-                            BTRCORELOG_WARN("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTcBDeviceDisc %d\n", lenBTRCoreRet);
+                            if ((lenBTRCoreRet = btrCore_OutTaskAddOp(lpstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpProcess, enBTRCoreTaskPTcBDeviceDisc,  &lstOTskInData)) != enBTRCoreSuccess) {
+                                BTRCORELOG_WARN("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTcBDeviceDisc %d\n", lenBTRCoreRet);
+                            }
                         }
-                    }
-                    else {
-                        BTRCORELOG_INFO("Skipping the update ...\n");
+                        else {
+                            BTRCORELOG_INFO("Skipping the update ...\n");
+                        }
                     }
                 }
                 else {

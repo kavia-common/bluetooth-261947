@@ -753,6 +753,11 @@ btrCore_AddDeviceToScannedDevicesArr (
     lstFoundDevice.enDeviceType         = btrCore_MapClassIDtoDevClass(apstBTDeviceInfo->ui32Class);
     lstFoundDevice.ui32DevClassBtSpec   = apstBTDeviceInfo->ui32Class;
 
+    if (apstBTDeviceInfo->pcModalias[0] != '\0') {
+        sscanf(apstBTDeviceInfo->pcModalias,"usb:v%04Xp%04X", &lstFoundDevice.ui32ModaliasVendorId,&lstFoundDevice.ui32ModaliasProductId);
+        BTRCORELOG_INFO("MVendor:%X MProduct:%X\n",lstFoundDevice.ui32ModaliasVendorId,lstFoundDevice.ui32ModaliasProductId);
+    }
+
     safec_rc = strcpy_s(lstFoundDevice.pcDeviceName,    BD_NAME_LEN,      apstBTDeviceInfo->pcName);
     ERR_CHK(safec_rc);
     safec_rc = strcpy_s(lstFoundDevice.pcDeviceAddress, BD_NAME_LEN,    apstBTDeviceInfo->pcAddress); // CID 340831: String not null terminated (STRING_NULL)
@@ -6215,6 +6220,7 @@ btrCore_BTDeviceStatusUpdateCb (
             BTRCORELOG_TRACE ("pcName           = %s\n", apstBTDeviceInfo->pcName);
             BTRCORELOG_TRACE ("pcAddress        = %s\n", apstBTDeviceInfo->pcAddress);
             BTRCORELOG_TRACE ("pcAlias          = %s\n", apstBTDeviceInfo->pcAlias);
+            BTRCORELOG_TRACE ("pcModalias       = %s\n", apstBTDeviceInfo->pcModalias);
             BTRCORELOG_TRACE ("pcIcon           = %s\n", apstBTDeviceInfo->pcIcon);
             BTRCORELOG_TRACE ("pcDevicePath     = %s\n", apstBTDeviceInfo->pcDevicePath);
 

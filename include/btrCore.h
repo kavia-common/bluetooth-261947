@@ -327,6 +327,8 @@ typedef struct _stBTRCoreBTDevice {
     int                           i32RSSI;
     unsigned int                  ui32VendorId;
     unsigned int                  ui32DevClassBtSpec;  
+    unsigned int                  ui32ModaliasProductId;
+    unsigned int                  ui32ModaliasVendorId;
     char                          pcDeviceName[BD_NAME_LEN+1];
     char                          pcDeviceAddress[BD_NAME_LEN+1];
     char                          pcDevicePath[BD_NAME_LEN+1];

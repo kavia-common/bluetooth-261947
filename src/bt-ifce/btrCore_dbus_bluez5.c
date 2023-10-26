@@ -1237,6 +1237,7 @@ btrCore_BTParseDevice (
     unsigned int    ui32Class = 0;
     short           i16RSSI = 0;
     const char*     pcName = NULL;
+    const char*     pcModalias = NULL;
     const char*     pcAddress = NULL;
     const char*     pcAlias = NULL;
     const char*     pcDevAdapterObjPath = NULL;
@@ -1285,6 +1286,14 @@ btrCore_BTParseDevice (
                 apstBTDeviceInfo->ui16Vendor = ui16Vendor;
                 BTRCORELOG_TRACE ("ui16Vendor      = %d\n", apstBTDeviceInfo->ui16Vendor);
  #endif
+            }
+            else if (strcmp (pcKey, "Modalias") == 0) {
+                BTRCORELOG_INFO ("Modalias available\n");
+                dbus_message_iter_next(&dict_i);
+                dbus_message_iter_recurse(&dict_i, &variant_i);
+                dbus_message_iter_get_basic(&variant_i, &pcModalias);
+                strncpy(apstBTDeviceInfo->pcModalias, pcModalias, BT_MAX_STR_LEN-1);
+                BTRCORELOG_INFO ("Modalias       = %s bluez : %s\n", apstBTDeviceInfo->pcModalias, pcModalias);
             }
             else if (strcmp (pcKey, "Appearance") == 0) {
                 dbus_message_iter_next(&dict_i);

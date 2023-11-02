@@ -286,6 +286,7 @@ typedef struct _stBTRCoreDevStatusCBInfo {
     enBTRCoreDeviceState    eDeviceCurrState;
     unsigned char           isPaired;
     unsigned int            ui32DevClassBtSpec;
+    unsigned short          ui16DevAppearanceBleSpec;
     char                    uuid[BTRCORE_UUID_LEN];
     char                    devOpResponse[BTRCORE_MAX_DEV_OP_DATA_LEN];
     enBTRCoreLeProp         eCoreLeProp;
@@ -333,6 +334,7 @@ typedef struct _stBTRCoreBTDevice {
     unsigned int                  ui32ModaliasProductId;
     unsigned int                  ui32ModaliasVendorId;
     unsigned int                  ui32ModaliasDeviceId;
+    unsigned short                ui16DevAppearanceBleSpec;
     char                          pcDeviceName[BD_NAME_LEN+1];
     char                          pcDeviceAddress[BD_NAME_LEN+1];
     char                          pcDevicePath[BD_NAME_LEN+1];

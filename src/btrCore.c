@@ -765,6 +765,7 @@ btrCore_AddDeviceToScannedDevicesArr (
     lstFoundDevice.tDeviceId            = btrCore_GenerateUniqueDeviceID(apstBTDeviceInfo->pcAddress);
     lstFoundDevice.enDeviceType         = btrCore_MapClassIDtoDevClass(apstBTDeviceInfo->ui32Class);
     lstFoundDevice.ui32DevClassBtSpec   = apstBTDeviceInfo->ui32Class;
+    lstFoundDevice.ui16DevAppearanceBleSpec = apstBTDeviceInfo->ui16Appearance;
 
     btrCore_PopulateModaliasValues(apstBTDeviceInfo->pcModalias, &lstFoundDevice.ui32ModaliasVendorId, &lstFoundDevice.ui32ModaliasProductId, &lstFoundDevice.ui32ModaliasDeviceId);
 
@@ -1067,6 +1068,7 @@ btrCore_MapKnownDeviceListFromPairedDeviceInfo (
         knownDevicesArr[i_idx].tDeviceId            = btrCore_GenerateUniqueDeviceID(pairedDeviceInfo->deviceInfo[i_idx].pcAddress);
         knownDevicesArr[i_idx].enDeviceType         = btrCore_MapClassIDtoDevClass(pairedDeviceInfo->deviceInfo[i_idx].ui32Class);
         knownDevicesArr[i_idx].ui32DevClassBtSpec   = pairedDeviceInfo->deviceInfo[i_idx].ui32Class;
+        knownDevicesArr[i_idx].ui16DevAppearanceBleSpec = pairedDeviceInfo->deviceInfo[i_idx].ui16Appearance;
 
         btrCore_PopulateModaliasValues(pairedDeviceInfo->deviceInfo[i_idx].pcModalias, &knownDevicesArr[i_idx].ui32ModaliasVendorId,&knownDevicesArr[i_idx].ui32ModaliasProductId, &knownDevicesArr[i_idx].ui32ModaliasDeviceId);
 
@@ -2315,6 +2317,7 @@ btrCore_OutTask (
                                 pstlhBTRCore->stDevStatusCbInfo.deviceId           = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].tDeviceId;
                                 pstlhBTRCore->stDevStatusCbInfo.eDeviceClass       = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].enDeviceType;
                                 pstlhBTRCore->stDevStatusCbInfo.ui32DevClassBtSpec = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].ui32DevClassBtSpec;
+                                pstlhBTRCore->stDevStatusCbInfo.ui16DevAppearanceBleSpec = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].ui16DevAppearanceBleSpec;
                                 pstlhBTRCore->stDevStatusCbInfo.eDevicePrevState   = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState;
                                 pstlhBTRCore->stDevStatusCbInfo.eDeviceCurrState   = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
                                 pstlhBTRCore->stDevStatusCbInfo.eDeviceType        = btrCore_MapDevClassToDevType(pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].enDeviceType);
@@ -2660,6 +2663,7 @@ btrCore_OutTask (
                                 pstlhBTRCore->stDevStatusCbInfo.eDeviceCurrState   = leBTDevState;
                                 pstlhBTRCore->stDevStatusCbInfo.eDeviceClass       = lpstBTRCoreBTDevice->enDeviceType;
                                 pstlhBTRCore->stDevStatusCbInfo.ui32DevClassBtSpec = lpstBTRCoreBTDevice->ui32DevClassBtSpec;
+                                pstlhBTRCore->stDevStatusCbInfo.ui16DevAppearanceBleSpec = lpstBTRCoreBTDevice->ui16DevAppearanceBleSpec;
                                 strncpy(pstlhBTRCore->stDevStatusCbInfo.deviceName, lpstBTRCoreBTDevice->pcDeviceName, BD_NAME_LEN);
                                 strncpy(pstlhBTRCore->stDevStatusCbInfo.deviceAddress, lpstBTRCoreBTDevice->pcDeviceAddress, BD_NAME_LEN);                                
 
@@ -7048,6 +7052,7 @@ btrCore_BTLeStatusUpdateCb (
     }
 
     lstDevStatusCbInfo.ui32DevClassBtSpec   = lpstScannedDevice->ui32DevClassBtSpec;
+    lstDevStatusCbInfo.ui16DevAppearanceBleSpec = lpstScannedDevice->ui16DevAppearanceBleSpec;
     lstDevStatusCbInfo.isPaired             = 0;   
     lstDevStatusCbInfo.eDevicePrevState     = lpstScannedDevStInfo->eDeviceCurrState;
     strncpy(lstDevStatusCbInfo.deviceName, pDeviceName, BD_NAME_LEN);

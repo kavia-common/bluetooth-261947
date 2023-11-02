@@ -1304,7 +1304,7 @@ btrCore_BTParseDevice (
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &ui16Appearance);
                 apstBTDeviceInfo->ui16Appearance = ui16Appearance;
-                BTRCORELOG_TRACE ("ui16Appeaerance = %d\n", apstBTDeviceInfo->ui16Appearance);
+                BTRCORELOG_TRACE ("ui16Appearance = %d\n", apstBTDeviceInfo->ui16Appearance);
             }
             else if (strcmp (pcKey, "Name") == 0) {
                 dbus_message_iter_next(&dict_i);

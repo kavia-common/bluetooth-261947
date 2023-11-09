@@ -3749,9 +3749,9 @@ BTRCore_GetVersionInfo (
     if (!BtrCore_BTGetIfceNameVersion(pstlhBTRCore->connHdl, lBtIfceName, lBtVersion)) {
         safec_rc = strcpy_s(apcBtVersion, BTRCORE_STR_LEN-1, lBtIfceName);
         ERR_CHK(safec_rc);
-        safec_rc = strcat_s(apcBtVersion, sizeof(apcBtVersion) - strlen(apcBtVersion) -1, "-"); // CID 340879: String not null terminated (STRING_NULL)
+        safec_rc = strncat_s(apcBtVersion, BTRCORE_STR_LEN-1, "-", strlen("-")); // CID 340879: String not null terminated (STRING_NULL)
         ERR_CHK(safec_rc);
-        safec_rc = strcat_s(apcBtVersion, strlen(lBtVersion), lBtVersion);
+        safec_rc = strncat_s(apcBtVersion, BTRCORE_STR_LEN-1, lBtVersion, strlen(lBtVersion));
         ERR_CHK(safec_rc);
         BTRCORELOG_INFO ("Ifce: %s Version: %s", lBtIfceName, lBtVersion);
         BTRCORELOG_INFO ("Out:  %s\n", apcBtVersion);

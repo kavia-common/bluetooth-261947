@@ -7958,7 +7958,10 @@ btrCore_BTDBusConnectionFilterCb (
                     int bConnectEvent = 0; //TODO: Bad way to do this. Live with it for now
                     int bConnected = 0;
                     int bRssiEvent = 0; //TODO: Bad way to do this. Live with it for now
+                    int bClassOrAppearanceEvent = 0;
                     short i16RSSI = 0;
+                    unsigned short ui16Appearance = 0;
+                    unsigned int ui32Class = 0;
 
                     i32OpRet = btrCore_BTGetDeviceInfo(apDBusConn, pstBTDeviceInfo, pui8DevPath);
 
@@ -8039,7 +8042,24 @@ btrCore_BTDBusConnectionFilterCb (
                                         BTRCORELOG_ERROR ("Services; Not an Array\n");
                                     }
                                 }
-
+                                //added update of appearance and class as a method to handle dual mode audio devices
+                                //if appearance and 
+                                else if (strcmp (pNameOfProperty, "Appearance") == 0)
+                                {
+                                    bClassOrAppearanceEvent = 1;
+                                    dbus_message_iter_next(&lDBusMsgParse);
+                                    dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
+                                    dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &ui16Appearance);
+                                    BTRCORELOG_DEBUG("Received new Appearance %hd", ui16Appearance);
+                                }
+                                else if (strcmp (pNameOfProperty, "Class") == 0)
+                                {
+                                    bClassOrAppearanceEvent  = 1;
+                                    dbus_message_iter_next(&lDBusMsgParse);
+                                    dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
+                                    dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &ui32Class);
+                                    BTRCORELOG_DEBUG("Received new Class %d", ui32Class);
+                                }
                                 /* Can listen on below events if required
                                 Name
                                 Alias
@@ -8140,7 +8160,12 @@ btrCore_BTDBusConnectionFilterCb (
                                  strncmp(pstlhBtIfce->pcLeDeviceAddress, pstBTDeviceInfo->pcAddress,
                                      ((BT_MAX_STR_LEN > strlen(pstBTDeviceInfo->pcAddress))?strlen(pstBTDeviceInfo->pcAddress):BT_MAX_STR_LEN))) {
 
-                            if (pstlhBtIfce->ui32IsAdapterDiscovering && settingRSSItoZero) {
+                            if (bClassOrAppearanceEvent)
+                            {
+                                //we know that the device has already been added but a new class or appearance means that it is a dual mode device
+                                lenBtDevState = enBTDevStClassAppUpdate;
+                            }
+                            else if (pstlhBtIfce->ui32IsAdapterDiscovering && settingRSSItoZero) {
                                 lenBtDevState = enBTDevStRSSIUpdate;
                             }
                             else {

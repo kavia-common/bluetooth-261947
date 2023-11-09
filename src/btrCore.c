@@ -58,6 +58,22 @@ int b_rdk_logger_enabled = 0;
 #define BTRCORE_BATTERY_REFRESH_INTERVAL 300
 #define BATTERY_LEVEL_RETRY_ATTEMPTS 6
 #define BATTERY_LEVEL_NOT_FOUND_REFRESH_INTERVAL 5
+
+#define BTRCORE_REMOTE_CONTROL_APPEARANCE 0x0180
+#define BTRCORE_REMOTE_OUI_LENGTH 8
+static char * BTRCORE_REMOTE_OUI_VALUES[] = {
+    "20:44:41", //SkyQ LC103
+    "E8:0F:C8", //SkyQ EC302
+    "98:06:3A", //SkyQ EC201
+    "18:46:44", //SkyQ EC201
+    "20:E7:B6", //Platco PR1
+    "E4:A6:34", //Platco PR1
+    "B8:F2:55", //Platco PR1
+    "1C:41:90", //Platco PR1
+    "B4:CB:B8",  //P-Xumo XR100
+    NULL
+};
+
 /* Local types */
 //TODO: Move to a private header
 typedef enum _enBTRCoreTaskOp {
@@ -744,6 +760,32 @@ btrCore_ClearScannedDevicesList (
     apsthBTRCore->numOfScannedDevices = 0;
 }
 
+static BOOLEAN btrCore_IsDeviceRdkRcu(
+    char * pcAddress, 
+    unsigned short ui16Appearance
+) {
+    unsigned char i;
+    if (!pcAddress)
+    {
+        BTRCORELOG_ERROR("Received NULL mac address\n");
+    }
+
+    if (ui16Appearance == BTRCORE_REMOTE_CONTROL_APPEARANCE)
+    {
+        BTRCORELOG_DEBUG("Device appearance is remote control\n");
+        return TRUE;
+    }
+
+    for (i = 0; BTRCORE_REMOTE_OUI_VALUES[i] != NULL; i++)
+    {
+        if(!strncmp(pcAddress, BTRCORE_REMOTE_OUI_VALUES[i], BTRCORE_REMOTE_OUI_LENGTH))
+        {
+            BTRCORELOG_DEBUG("Device OUI matches remote control\n");
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
 
 static int
 btrCore_AddDeviceToScannedDevicesArr (
@@ -758,6 +800,12 @@ btrCore_AddDeviceToScannedDevicesArr (
 
     MEMSET_S(&lstFoundDevice, sizeof(stBTRCoreBTDevice), 0, sizeof(stBTRCoreBTDevice));
 
+    //TODO: this should be removed after these tickets are fixed: DEXP-234 and DEXP-575
+    if (btrCore_IsDeviceRdkRcu (apstBTDeviceInfo->pcAddress, apstBTDeviceInfo->ui16Appearance))
+    {
+        BTRCORELOG_DEBUG("Skipping detected RCU: %s (%s)", lstFoundDevice.pcDeviceName, apstBTDeviceInfo->pcAddress);
+        return -1;
+    }
 
     lstFoundDevice.bFound               = FALSE;
     lstFoundDevice.i32RSSI              = apstBTDeviceInfo->i32RSSI;
@@ -844,7 +892,21 @@ btrCore_AddDeviceToScannedDevicesArr (
             }
         }
     }
-
+    if (apsthBTRCore->aenDeviceDiscoveryType == enBTRCoreAudioAndHID) {
+        if ((lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Keyboard)      &&
+            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Mouse)         &&
+            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_AudioRemote)   &&
+            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Joystick)      &&
+            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_GamePad)       &&
+            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_MouseKeyBoard) ){
+            if (!lstFoundDevice.ui32DevClassBtSpec && !lstFoundDevice.ui16DevAppearanceBleSpec)
+            {
+                BTRCORELOG_INFO("Skipping device %s (%s) as there is no valid class or appearance and scan is for audio or HID devices\n", lstFoundDevice.pcDeviceName, lstFoundDevice.pcDeviceAddress);
+                return -1;
+            }
+            
+        }
+    }
     if (apsthBTRCore->aenDeviceDiscoveryType == enBTRCoreHID) {
         if ((lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Keyboard)      &&
             (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Mouse)         &&
@@ -858,7 +920,7 @@ btrCore_AddDeviceToScannedDevicesArr (
     }
 
     for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
-        if ((lstFoundDevice.tDeviceId == apsthBTRCore->stScannedDevicesArr[i].tDeviceId) || (apsthBTRCore->stScannedDevicesArr[i].bFound == FALSE)) {
+        if (((lstFoundDevice.tDeviceId == apsthBTRCore->stScannedDevicesArr[i].tDeviceId) && (lstFoundDevice.ui32DevClassBtSpec == apsthBTRCore->stScannedDevicesArr[i].ui32DevClassBtSpec) ) || (apsthBTRCore->stScannedDevicesArr[i].bFound == FALSE)) {
             BTRCORELOG_DEBUG ("Unique DevID = %lld\n",      lstFoundDevice.tDeviceId);
             BTRCORELOG_DEBUG ("Adding %s at location %d\n", lstFoundDevice.pcDeviceAddress, i);
 
@@ -6515,6 +6577,8 @@ btrCore_BTDeviceStatusUpdateCb (
     case enBTDevStScanInProgress: {
         break;
     }
+    case enBTDevStClassAppUpdate:
+    //fall through if device changes class or appearance during discovery we want to treat it as a new device
     case enBTDevStFound: {
         stBTRCoreHdl*   lpstlhBTRCore = (stBTRCoreHdl*)apUserData;
 
@@ -6547,7 +6611,7 @@ btrCore_BTDeviceStatusUpdateCb (
 
             lBTRCoreDevId = btrCore_GenerateUniqueDeviceID(apstBTDeviceInfo->pcAddress);
 
-            if (btrCore_GetScannedDeviceAddress(lpstlhBTRCore, lBTRCoreDevId)) {
+            if (btrCore_GetScannedDeviceAddress(lpstlhBTRCore, lBTRCoreDevId) && (aeBtDeviceState != enBTDevStClassAppUpdate)) {
                 BTRCORELOG_INFO ("Already we have a entry in the list; Skip Parsing now \n");
             }
             else {

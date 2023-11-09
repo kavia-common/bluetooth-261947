@@ -84,6 +84,7 @@ typedef enum _enBTRCoreDeviceType {
     enBTRCorePCAudioIn,
     enBTRCoreLE,
     enBTRCoreHID,
+    enBTRCoreAudioAndHID,
     enBTRCoreUnknown
 } enBTRCoreDeviceType;
 

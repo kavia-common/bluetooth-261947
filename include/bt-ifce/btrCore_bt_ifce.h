@@ -278,6 +278,7 @@ typedef enum _enBTDeviceState {
     enBTDevStDisconnected,
     enBTDevStPropChanged,
     enBTDevStRSSIUpdate,
+    enBTDevStClassAppUpdate,
     enBTDevStUnknown
 } enBTDeviceState;
 

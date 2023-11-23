@@ -2302,7 +2302,9 @@ btrCore_OutTask (
                                                 (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStConnected) && (leBTDevState == enBTRCoreDevStDisconnected)) ||
                                                ((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStDisconnected) && (leBTDevState == enBTRCoreDevStConnected) &&
                                                 ((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState != enBTRCoreDevStPaired) ||
-                                                 (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState != enBTRCoreDevStConnecting))))) {
+                                                 (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState != enBTRCoreDevStConnecting))) ||
+                                                ((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPaired) &&
+                                                 (leBTDevState == enBTRCoreDevStDisconnected) && (lenBTRCoreMapDevType == enBTRCoreHID)))) {
                                             bTriggerDevStatusChangeCb = TRUE;
                                         }
 
@@ -2339,7 +2341,10 @@ btrCore_OutTask (
                                                     ((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStDisconnecting) ||
                                                      (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStDisconnected)  ||
                                                      (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState == enBTRCoreDevStInitialized)))) {
-                                           pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                                if (!((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPaired) &&
+                                                    (leBTDevState == enBTRCoreDevStDisconnected) && (lenBTRCoreMapDevType == enBTRCoreHID))) {
+                                                     pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                                }
                                         }
                                      
 
@@ -2363,8 +2368,11 @@ btrCore_OutTask (
                                             if ( !((leBTDevState == enBTRCoreDevStConnected) &&
                                                  (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStLost) &&
                                                  (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState != enBTRCoreDevStPlaying))) {
-                                                pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
-                                                pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = leBTDevState;
+                                                 if (!((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPaired) &&
+                                                      (leBTDevState == enBTRCoreDevStDisconnected) && (lenBTRCoreMapDevType == enBTRCoreHID))) {
+                                                       pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                                       pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = leBTDevState;
+                                                 }
                                             }
                                             else {
                                                 if((enBTRCoreHID == lenBTRCoreMapDevType) && (enBTRCoreDevStConnected == leBTDevState) &&
@@ -2432,15 +2440,25 @@ btrCore_OutTask (
                                 BTRCORELOG_TRACE ("leBTDevState = %d\n", leBTDevState);
                                 BTRCORELOG_TRACE ("lpstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState = %d\n", pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState);
                                 BTRCORELOG_TRACE ("lpstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState = %d\n", pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState);
+                                enBTRCoreDeviceType  lenBTRCoreMapDevType = btrCore_MapDevClassToDevType(pstlhBTRCore->stScannedDevicesArr[i32ScannedDevIdx].enDeviceType);
+                                BTRCORELOG_INFO ("DevType: %d\n",lenBTRCoreMapDevType);
+                                lpstBTRCoreBTDevice     = &pstlhBTRCore->stScannedDevicesArr[i32ScannedDevIdx];
+
+                                char lpcBtVersion[BTRCORE_STR_LEN] = {'\0'};
+                                if (enBTRCoreSuccess == BTRCore_GetVersionInfo(pstlhBTRCore, lpcBtVersion)) {
+                                    BTRCORELOG_INFO("Bluez Version - %s \n",lpcBtVersion);
+                                }
 
                                 if ((pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState != leBTDevState) &&
-                                    (pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState != enBTRCoreDevStInitialized)) {
+                                    (pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState != enBTRCoreDevStInitialized) &&
+                                    !((pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState == enBTRCoreDevStFound) &&
+                                    (leBTDevState == enBTRCoreDevStConnected) && (enBTRCoreHID == lenBTRCoreMapDevType) &&
+                                    !((lpstBTRCoreBTDevice->ui32ModaliasVendorId == BT_PS4_HID_VENDOR_ID) && (lpstBTRCoreBTDevice->ui32ModaliasProductId == BT_PS4_HID_PRODUCT_ID_1 || lpstBTRCoreBTDevice->ui32ModaliasProductId == BT_PS4_HID_PRODUCT_ID_2) && (0 == strncmp(lpcBtVersion, "Bluez-5.54", strlen("Bluez-5.54")))))) {
 
                                     pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState = pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState;
                                     pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState = leBTDevState;
                                     pstlhBTRCore->stDevStatusCbInfo.isPaired = lpstBTDeviceInfo->bPaired;
 
-                                    lpstBTRCoreBTDevice     = &pstlhBTRCore->stScannedDevicesArr[i32ScannedDevIdx];
                                     lpstBTRCoreDevStateInfo = &pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx];
 
                                     if (lpstBTDeviceInfo->bPaired       &&

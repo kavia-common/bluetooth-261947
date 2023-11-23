@@ -143,6 +143,21 @@
  */
 #define BT_MEDIA_CODEC_PCM      0x00
 
+/**
+ * @brief  Bluetooth PS4 controller vendor ID
+ */
+#define BT_PS4_HID_VENDOR_ID           0x054c
+
+/**
+ * @brief  Bluetooth PS4 controller product ID 1
+ */
+#define BT_PS4_HID_PRODUCT_ID_1        0x05c4
+
+/**
+ * @brief  Bluetooth PS4 controller product ID 2
+ */
+#define BT_PS4_HID_PRODUCT_ID_2        0x09cc
+
 
 #define BT_MAX_NUM_GATT_SERVICE     6
 #define BT_MAX_NUM_GATT_CHAR        28

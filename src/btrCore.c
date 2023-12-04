@@ -4502,6 +4502,8 @@ BTRCore_GetDeviceConnected (
     stBTRCoreDevStateInfo*  lpstBTRCoreDevStateInfo = NULL;
     const char*             lpcBTRCoreBTDevicePath  = NULL;
     const char*             lpcBTRCoreBTDeviceName  = NULL;
+    stBTPairedDeviceInfo*   pairedDeviceInfo = NULL;
+    unsigned char i_idx = 0;
 
 
     if (!hBTRCore) {
@@ -4518,13 +4520,40 @@ BTRCore_GetDeviceConnected (
         return lenBTRCoreRet;
     }
 
-
     (void)lenBTDeviceType;
 
     if ((lpstBTRCoreDevStateInfo->eDeviceCurrState == enBTRCoreDevStConnected) ||
         (lpstBTRCoreDevStateInfo->eDeviceCurrState == enBTRCoreDevStPlaying)) {
         BTRCORELOG_DEBUG ("enBTRCoreDevStConnected = %s\n", lpcBTRCoreBTDeviceName);
         lenBTRCoreRet = enBTRCoreSuccess;
+    }
+    else if (aenBTRCoreDevType == enBTRCoreHID) {
+        if ((pairedDeviceInfo = g_malloc0(sizeof(stBTPairedDeviceInfo))) == NULL)
+            return enBTRCoreFailure;
+
+        if (BtrCore_BTGetPairedDeviceInfo (pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, pairedDeviceInfo) != 0) {
+            BTRCORELOG_ERROR("Getting the paired device info failed ...\n");
+            g_free(pairedDeviceInfo);
+            pairedDeviceInfo = NULL;
+            return enBTRCoreFailure;
+        }
+
+        for (i_idx = 0; i_idx < pairedDeviceInfo->numberOfDevices; i_idx++) {
+            if (btrCore_GenerateUniqueDeviceID(pairedDeviceInfo->deviceInfo[i_idx].pcAddress) == aBTRCoreDevId) {
+                if (pairedDeviceInfo->deviceInfo[i_idx].bConnected == 1) {
+                    BTRCORELOG_INFO("Updated the current state of the device now \n");
+                    lenBTRCoreRet = enBTRCoreSuccess;
+                    lpstBTRCoreDevStateInfo->eDevicePrevState = lpstBTRCoreDevStateInfo->eDeviceCurrState;
+                    lpstBTRCoreDevStateInfo->eDeviceCurrState = enBTRCoreDevStConnected;
+                    break;
+                } else {
+                    lenBTRCoreRet = enBTRCoreFailure;
+                    break;
+                }
+            }
+        }
+        g_free(pairedDeviceInfo);
+        pairedDeviceInfo = NULL;
     }
     else {
         lenBTRCoreRet = enBTRCoreFailure;

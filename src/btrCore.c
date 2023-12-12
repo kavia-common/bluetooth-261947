@@ -3980,7 +3980,6 @@ BTRCore_PairDevice (
     unBTOpIfceProp          lunBtOpAdapProp;
     int                     ispairable = 1;
     int                     PairableMode = 0;
-    char                    lpcBtVersion[BTRCORE_STR_LEN] = {'\0'};
 
     if (!hBTRCore) {
         BTRCORELOG_ERROR ("enBTRCoreNotInitialized\n");
@@ -4022,10 +4021,8 @@ BTRCore_PairDevice (
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad)) {
 
 
-        if ((pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad) &&
-            (enBTRCoreSuccess == BTRCore_GetVersionInfo(hBTRCore, lpcBtVersion))
-             && (!strncmp(lpcBtVersion, "Bluez-5.48", strlen("Bluez-5.48")))) {
-            BTRCORELOG_DEBUG (" sky devices Bluez-5.48 \n");
+        if (pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad) {
+            BTRCORELOG_DEBUG (" Setting the adapter to pairable mode\n");
             lunBtOpAdapProp.enBtAdapterProp = enBTAdPropPairable;
 
            if (BtrCore_BTSetProp(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, enBTAdapter, lunBtOpAdapProp, &ispairable)) {
@@ -4033,7 +4030,7 @@ BTRCore_PairDevice (
                 return enBTRCoreFailure;
             }
         } else {
-            BTRCORELOG_DEBUG (" Non sky devices or non HID Gamepad\n");
+            BTRCORELOG_DEBUG (" Non HID Devices\n");
         }
         BTRCORELOG_DEBUG ("We will do a Async Pairing for the HID Devices\n");
         pairingOp = enBTAdpOpCreatePairedDevASync;

@@ -63,9 +63,12 @@ extern "C" {
 #define BTRCORE_MAX_DEVICE_PROFILE  32
 #define BTRCORE_MAX_MEDIA_ELEMENTS  64
 
+#define BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES 128
+
 #define BTRCORE_UUID_LEN            BTRCORE_STR_LEN
 #define BTRCORE_MAX_DEV_OP_DATA_LEN BTRCORE_MAX_STR_LEN * 3
 #define BTRCORE_MAX_SERVICE_DATA_LEN  32
+#define BTRCORE_MAX_FIRMWARE_STRING_LEN 32
 
 typedef unsigned long long int tBTRCoreMediaElementId;
 
@@ -329,6 +332,7 @@ typedef struct _stBTRCoreBTDevice {
     unsigned int                  ui32DevClassBtSpec;  
     unsigned int                  ui32ModaliasProductId;
     unsigned int                  ui32ModaliasVendorId;
+    unsigned int                  ui32ModaliasDeviceId;
     char                          pcDeviceName[BD_NAME_LEN+1];
     char                          pcDeviceAddress[BD_NAME_LEN+1];
     char                          pcDevicePath[BD_NAME_LEN+1];
@@ -339,7 +343,7 @@ typedef struct _stBTRCoreBTDevice {
 
 typedef struct _stBTRCoreScannedDevicesCount {
     int                     numberOfDevices;
-    stBTRCoreBTDevice       devices[BTRCORE_MAX_NUM_BT_DEVICES];
+    stBTRCoreBTDevice       devices[BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES];
 } stBTRCoreScannedDevicesCount;
 
 typedef struct _stBTRCorePairedDevicesCount {

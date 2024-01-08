@@ -119,8 +119,8 @@ typedef struct _stBTRCoreHdl {
     char*                           curAdapterAddr;
 
     unsigned int                    numOfScannedDevices;
-    stBTRCoreBTDevice               stScannedDevicesArr[BTRCORE_MAX_NUM_BT_DEVICES];
-    stBTRCoreDevStateInfo           stScannedDevStInfoArr[BTRCORE_MAX_NUM_BT_DEVICES];
+    stBTRCoreBTDevice               stScannedDevicesArr[BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES];
+    stBTRCoreDevStateInfo           stScannedDevStInfoArr[BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES];
 
     unsigned int                    numOfPairedDevices;
     stBTRCoreBTDevice               stKnownDevicesArr[BTRCORE_MAX_NUM_BT_DEVICES];
@@ -175,6 +175,7 @@ static int btrCore_AddDeviceToScannedDevicesArr (stBTRCoreHdl* apsthBTRCore, stB
 static enBTRCoreRet btrCore_RemoveDeviceFromScannedDevicesArr (stBTRCoreHdl* apsthBTRCore, tBTRCoreDevId aBTRCoreDevId, stBTRCoreBTDevice* astRemovedDevice);
 static int btrCore_AddDeviceToKnownDevicesArr (stBTRCoreHdl* apsthBTRCore, stBTDeviceInfo* apstBTDeviceInfo);
 static enBTRCoreRet btrCore_RemoveDeviceFromKnownDevicesArr (stBTRCoreHdl* apstlhBTRCore, tBTRCoreDevId aBTRCoreDevId);
+static enBTRCoreRet btrCore_PopulateModaliasValues (char * pcModalias, unsigned int * ui32ModVendor, unsigned int * ui32ModProduct, unsigned int * ui32ModDevice);
 static enBTRCoreRet btrCore_PopulateListOfPairedDevices(stBTRCoreHdl* apsthBTRCore, const char* pAdapterPath);
 static void btrCore_MapKnownDeviceListFromPairedDeviceInfo (stBTRCoreBTDevice* knownDevicesArr, stBTPairedDeviceInfo* pairedDeviceInfo);
 static const char* btrCore_GetScannedDeviceAddress (stBTRCoreHdl* apsthBTRCore, tBTRCoreDevId aBTRCoreDevId);
@@ -244,7 +245,7 @@ btrCore_InitDataSt (
     }
 
     /* Scanned Devices */
-    for (i = 0; i < BTRCORE_MAX_NUM_BT_DEVICES; i++) {
+    for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
         apsthBTRCore->stScannedDevicesArr[i].tDeviceId          = 0;
         apsthBTRCore->stScannedDevicesArr[i].enDeviceType       = enBTRCore_DC_Unknown;
         apsthBTRCore->stScannedDevicesArr[i].bFound             = FALSE;
@@ -724,7 +725,7 @@ btrCore_ClearScannedDevicesList (
 ) {
     int i;
 
-    for (i = 0; i < BTRCORE_MAX_NUM_BT_DEVICES; i++) {
+    for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
         apsthBTRCore->stScannedDevicesArr[i].tDeviceId          = 0;
         apsthBTRCore->stScannedDevicesArr[i].i32RSSI            = INT_MIN;
         apsthBTRCore->stScannedDevicesArr[i].bFound             = FALSE;
@@ -765,10 +766,7 @@ btrCore_AddDeviceToScannedDevicesArr (
     lstFoundDevice.enDeviceType         = btrCore_MapClassIDtoDevClass(apstBTDeviceInfo->ui32Class);
     lstFoundDevice.ui32DevClassBtSpec   = apstBTDeviceInfo->ui32Class;
 
-    if (apstBTDeviceInfo->pcModalias[0] != '\0') {
-        sscanf(apstBTDeviceInfo->pcModalias,"usb:v%04Xp%04X", &lstFoundDevice.ui32ModaliasVendorId,&lstFoundDevice.ui32ModaliasProductId);
-        BTRCORELOG_INFO("MVendor:%X MProduct:%X\n",lstFoundDevice.ui32ModaliasVendorId,lstFoundDevice.ui32ModaliasProductId);
-    }
+    btrCore_PopulateModaliasValues(apstBTDeviceInfo->pcModalias, &lstFoundDevice.ui32ModaliasVendorId, &lstFoundDevice.ui32ModaliasProductId, &lstFoundDevice.ui32ModaliasDeviceId);
 
     safec_rc = strcpy_s(lstFoundDevice.pcDeviceName,    BD_NAME_LEN,      apstBTDeviceInfo->pcName);
     ERR_CHK(safec_rc);
@@ -858,7 +856,7 @@ btrCore_AddDeviceToScannedDevicesArr (
         }
     }
 
-    for (i = 0; i < BTRCORE_MAX_NUM_BT_DEVICES; i++) {
+    for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
         if ((lstFoundDevice.tDeviceId == apsthBTRCore->stScannedDevicesArr[i].tDeviceId) || (apsthBTRCore->stScannedDevicesArr[i].bFound == FALSE)) {
             BTRCORELOG_DEBUG ("Unique DevID = %lld\n",      lstFoundDevice.tDeviceId);
             BTRCORELOG_DEBUG ("Adding %s at location %d\n", lstFoundDevice.pcDeviceAddress, i);
@@ -877,7 +875,7 @@ btrCore_AddDeviceToScannedDevicesArr (
     }
 
 
-    if ((i < BTRCORE_MAX_NUM_BT_DEVICES) || (lstFoundDevice.enDeviceType == enBTRCore_DC_Tile)) {
+    if ((i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES) || (lstFoundDevice.enDeviceType == enBTRCore_DC_Tile)) {
 
         if (lstFoundDevice.enDeviceType == enBTRCore_DC_Tile) {
             lstFoundDevice.bFound   = TRUE;     //mark the record as found
@@ -1025,6 +1023,31 @@ btrCore_RemoveDeviceFromKnownDevicesArr (
     return retResult;
 }
 
+static enBTRCoreRet
+btrCore_PopulateModaliasValues (
+    char * pcModalias,
+    unsigned int * ui32ModVendor,
+    unsigned int * ui32ModProduct,
+    unsigned int * ui32ModDevice
+) {
+    if (!pcModalias || !ui32ModVendor || !ui32ModProduct || !ui32ModDevice )
+    {
+        BTRCORELOG_ERROR("Invalid args");
+        return enBTRCoreInvalidArg;
+    }
+    if (pcModalias[0] != '\0') {
+        if (strstr(pcModalias, "usb"))
+        {
+            sscanf(pcModalias,"usb:v%04Xp%04Xd%04X", ui32ModVendor,ui32ModProduct, ui32ModDevice);
+        }
+        else if (strstr(pcModalias, "bluetooth")) 
+        {
+            sscanf(pcModalias,"bluetooth:v%04Xp%04Xd%04X", ui32ModVendor,ui32ModProduct, ui32ModDevice);
+        }
+        BTRCORELOG_TRACE("MVendor:%X MProduct:%X MDevice:%X\n", *ui32ModVendor, *ui32ModProduct, *ui32ModDevice);
+    }
+    return enBTRCoreSuccess;
+}
 
 static void
 btrCore_MapKnownDeviceListFromPairedDeviceInfo (
@@ -1040,6 +1063,8 @@ btrCore_MapKnownDeviceListFromPairedDeviceInfo (
         knownDevicesArr[i_idx].tDeviceId            = btrCore_GenerateUniqueDeviceID(pairedDeviceInfo->deviceInfo[i_idx].pcAddress);
         knownDevicesArr[i_idx].enDeviceType         = btrCore_MapClassIDtoDevClass(pairedDeviceInfo->deviceInfo[i_idx].ui32Class);
         knownDevicesArr[i_idx].ui32DevClassBtSpec   = pairedDeviceInfo->deviceInfo[i_idx].ui32Class;
+
+        btrCore_PopulateModaliasValues(pairedDeviceInfo->deviceInfo[i_idx].pcModalias, &knownDevicesArr[i_idx].ui32ModaliasVendorId,&knownDevicesArr[i_idx].ui32ModaliasProductId, &knownDevicesArr[i_idx].ui32ModaliasDeviceId);
 
         strncpy(knownDevicesArr[i_idx].pcDeviceName,    pairedDeviceInfo->deviceInfo[i_idx].pcName,     BD_NAME_LEN);
         strncpy(knownDevicesArr[i_idx].pcDeviceAddress, pairedDeviceInfo->deviceInfo[i_idx].pcAddress,  BD_NAME_LEN);
@@ -1171,7 +1196,13 @@ btrCore_PopulateListOfPairedDevices (
             if (btrCore_GenerateUniqueDeviceID(pstBTPairedDeviceInfo->deviceInfo[i_idx].pcAddress) == knownDevicesArr[j_idx].tDeviceId) {
                 knownDev_index_array[j_idx] = 1;
                 pairedDev_index_array[i_idx]= 1;
-                i_idx++;
+                //make sure if a modalias is avaliable it is populated in the list
+                if (knownDevicesArr[j_idx].ui32ModaliasVendorId == 0 && pstBTPairedDeviceInfo->deviceInfo[i_idx].pcModalias[0] != '\0')
+                {
+                    BTRCORELOG_DEBUG("Modalias found from bluez, but not in known devices, populating\n");
+                    btrCore_PopulateModaliasValues(pstBTPairedDeviceInfo->deviceInfo[i_idx].pcModalias, &knownDevicesArr[j_idx].ui32ModaliasVendorId, &knownDevicesArr[j_idx].ui32ModaliasProductId, &knownDevicesArr[j_idx].ui32ModaliasDeviceId);
+                }
+                i_idx++;    
             }
             else {
                 for (k_idx = i_idx + 1; k_idx < pstBTPairedDeviceInfo->numberOfDevices; k_idx++) {
@@ -2499,6 +2530,8 @@ btrCore_OutTask (
                                 BTRCORELOG_TRACE ("leBTDevState = %d\n", leBTDevState);
                                 BTRCORELOG_TRACE ("lpstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState = %d\n", pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState);
                                 BTRCORELOG_TRACE ("lpstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState = %d\n", pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState);
+                                BTRCORELOG_TRACE ("i32KnownDevIdx = %d\n", i32KnownDevIdx);
+
                                 enBTRCoreDeviceType  lenBTRCoreMapDevType = btrCore_MapDevClassToDevType(pstlhBTRCore->stScannedDevicesArr[i32ScannedDevIdx].enDeviceType);
                                 BTRCORELOG_INFO ("DevType: %d\n",lenBTRCoreMapDevType);
                                 lpstBTRCoreBTDevice     = &pstlhBTRCore->stScannedDevicesArr[i32ScannedDevIdx];
@@ -2507,8 +2540,15 @@ btrCore_OutTask (
                                 if (enBTRCoreSuccess == BTRCore_GetVersionInfo(pstlhBTRCore, lpcBtVersion)) {
                                     BTRCORELOG_INFO("Bluez Version - %s \n",lpcBtVersion);
                                 }
-
-                                if ((pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState != leBTDevState) &&
+                                if (i32KnownDevIdx != -1 && pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStConnected && leBTDevState == enBTRCoreDevStPaired)
+                                {
+                                    BTRCORELOG_INFO("Device already in known devices array - check if connected\n");
+                                    BTRCORELOG_TRACE ("lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = %d\n", pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState);
+                                    BTRCORELOG_TRACE ("lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = %d\n", pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState);
+                                    pstlhBTRCore->stKnownDevStInfoArr[i32ScannedDevIdx].eDevicePrevState = enBTRCoreDevStPaired;
+                                    pstlhBTRCore->stKnownDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState = enBTRCoreDevStConnected;
+                                }
+                                else if ((pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState != leBTDevState) &&
                                     (pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState != enBTRCoreDevStInitialized) &&
                                     !((pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState == enBTRCoreDevStFound) &&
                                     (leBTDevState == enBTRCoreDevStConnected) && (enBTRCoreHID == lenBTRCoreMapDevType) &&
@@ -2535,6 +2575,12 @@ btrCore_OutTask (
                                                 (pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState == enBTRCoreDevStPaired)) {
                                                 pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState = enBTRCoreDevStPaired;
                                                 pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState = enBTRCoreDevStConnected;
+                                            }
+
+                                            if ((pstlhBTRCore->stKnownDevStInfoArr[i32ScannedDevIdx].eDevicePrevState == enBTRCoreDevStConnected) &&
+                                                (pstlhBTRCore->stKnownDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState == enBTRCoreDevStPaired)) {
+                                                pstlhBTRCore->stKnownDevStInfoArr[i32ScannedDevIdx].eDevicePrevState = enBTRCoreDevStPaired;
+                                                pstlhBTRCore->stKnownDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState = enBTRCoreDevStConnected;
                                             }
 
                                             if (!((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState == enBTRCoreDevStPaired) &&
@@ -3895,7 +3941,7 @@ BTRCore_GetListOfScannedDevices (
     MEMSET_S(pListOfScannedDevices, sizeof(stBTRCoreScannedDevicesCount), 0, sizeof(stBTRCoreScannedDevicesCount));
 
     BTRCORELOG_TRACE ("adapter path is %s\n", pstlhBTRCore->curAdapterPath);
-    for (i = 0; i < BTRCORE_MAX_NUM_BT_DEVICES; i++) {
+    for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
         if (pstlhBTRCore->stScannedDevicesArr[i].bFound) {
             BTRCORELOG_TRACE ("Device : %d\n", i);
             BTRCORELOG_TRACE ("Name   : %s\n", pstlhBTRCore->stScannedDevicesArr[i].pcDeviceName);
@@ -3943,7 +3989,7 @@ BTRCore_PairDevice (
 
     pstlhBTRCore = (stBTRCoreHdl*)hBTRCore;
 
-    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES) {
         pstScannedDev   = &pstlhBTRCore->stScannedDevicesArr[aBTRCoreDevId];
     }
     else {
@@ -3974,6 +4020,7 @@ BTRCore_PairDevice (
         //(pstScannedDev->enDeviceType == enBTRCore_DC_HID_AudioRemote)   ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_Joystick)      ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad)) {
+
 
         if ((pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad) &&
             (enBTRCoreSuccess == BTRCore_GetVersionInfo(hBTRCore, lpcBtVersion))
@@ -4649,7 +4696,7 @@ BTRCore_GetDeviceTypeClass (
 
 
     if (!pstBTDevice && pstlhBTRCore->numOfScannedDevices) {
-        if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+        if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES) {
             pstBTDevice = &pstlhBTRCore->stScannedDevicesArr[aBTRCoreDevId];
         }
         else {
@@ -5647,7 +5694,7 @@ BTRCore_GetLEProperty (
 
 #ifndef LE_MODE
     stBTRCoreBTDevice*  pstScannedDev  = NULL;
-    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES) {
        pstScannedDev  = &pstlhBTRCore->stScannedDevicesArr[aBTRCoreDevId];
     }
     else {
@@ -5890,7 +5937,7 @@ BTRCore_PerformLEOp (
 
 #ifndef LE_MODE
     stBTRCoreBTDevice*    pstScannedDev  = NULL;
-    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DEVICES) {
+    if (aBTRCoreDevId < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES) {
        pstScannedDev  = &pstlhBTRCore->stScannedDevicesArr[aBTRCoreDevId];
     }
     else {
@@ -6483,7 +6530,6 @@ btrCore_BTDeviceStatusUpdateCb (
             BTRCORELOG_TRACE ("pcName           = %s\n", apstBTDeviceInfo->pcName);
             BTRCORELOG_TRACE ("pcAddress        = %s\n", apstBTDeviceInfo->pcAddress);
             BTRCORELOG_TRACE ("pcAlias          = %s\n", apstBTDeviceInfo->pcAlias);
-            BTRCORELOG_TRACE ("pcModalias       = %s\n", apstBTDeviceInfo->pcModalias);
             BTRCORELOG_TRACE ("pcIcon           = %s\n", apstBTDeviceInfo->pcIcon);
             BTRCORELOG_TRACE ("pcDevicePath     = %s\n", apstBTDeviceInfo->pcDevicePath);
 
@@ -6491,7 +6537,7 @@ btrCore_BTDeviceStatusUpdateCb (
                 if (apstBTDeviceInfo->aUUIDs[j][0] == '\0')
                     break;
                 else
-                    BTRCORELOG_DEBUG ("aUUIDs = %s\n", apstBTDeviceInfo->aUUIDs[j]);
+                    BTRCORELOG_TRACE ("aUUIDs = %s\n", apstBTDeviceInfo->aUUIDs[j]);
             }
 
             lBTRCoreDevId = btrCore_GenerateUniqueDeviceID(apstBTDeviceInfo->pcAddress);
@@ -6767,7 +6813,7 @@ btrCore_BTDeviceAuthenticationCb (
                 for (i32LoopIdx = 0; i32LoopIdx < lpstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
                     if (lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId == lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId) {
 
-                        if ((i32ScannedDevIdx != -1) && (i32ScannedDevIdx < BTRCORE_MAX_NUM_BT_DEVICES) && (lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDeviceCurrState == enBTRCoreDevStInitialized)) {
+                        if ((i32ScannedDevIdx != -1) && (i32ScannedDevIdx < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES) && (lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDeviceCurrState == enBTRCoreDevStInitialized)) {
                             lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDevicePrevState = lpstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDevicePrevState;
                             lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDeviceCurrState = lpstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState;
                         }

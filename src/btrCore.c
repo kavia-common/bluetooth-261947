@@ -1005,7 +1005,11 @@ btrCore_RemoveDeviceFromKnownDevicesArr (
         BTRCORELOG_TRACE ("pstlhBTRCore->stKnownDevicesArr[i32LoopIdx].eDevicePrevState = %d\n", apstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDevicePrevState);
 
         // Clean flipping logic. This will suffice
-        if (i32LoopIdx != apstlhBTRCore->numOfScannedDevices - 1) {
+        /* During unpairing of device, Removing the known device by comparing the index with
+         * numOfScannedDevices leads to the removal of a unpaired device.
+         */
+        if (i32LoopIdx != apstlhBTRCore->numOfPairedDevices - 1) {
+            BTRCORELOG_TRACE("Removing the entry from known device array ...\n");
             MEMCPY_S(&apstlhBTRCore->stKnownDevicesArr[i32LoopIdx],sizeof(apstlhBTRCore->stKnownDevicesArr[0]), &apstlhBTRCore->stKnownDevicesArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreBTDevice));
             MEMCPY_S(&apstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx],sizeof(apstlhBTRCore->stKnownDevStInfoArr[0]), &apstlhBTRCore->stKnownDevStInfoArr[apstlhBTRCore->numOfPairedDevices - 1], sizeof(stBTRCoreDevStateInfo));
         }

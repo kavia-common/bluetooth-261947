@@ -528,6 +528,7 @@ btrCore_BTGetDefaultAdapterPath (
                         lbAdapterFound = TRUE;
                         break;
                     }
+                    g_variant_unref(properties);
                 }
                 g_variant_unref(ifaces_and_properties);
             }
@@ -1286,34 +1287,51 @@ BtrCore_BTDeInitReleaseConnection (
 
 
     for (i=0; i<pstlhBtIfce->DevCount ;i++) {
-        g_signal_handler_disconnect(pstlhBtIfce->DevProxyList[i],
-                pstlhBtIfce->DevSignalHandlerID[i]);
-        g_object_unref(pstlhBtIfce->DevProxyList[i]);
+        if(pstlhBtIfce->DevProxyList[i]) {
+           g_signal_handler_disconnect(pstlhBtIfce->DevProxyList[i],
+                   pstlhBtIfce->DevSignalHandlerID[i]);
+           g_object_unref(pstlhBtIfce->DevProxyList[i]);
+           pstlhBtIfce->DevProxyList[i] = NULL;
+        }
         memset(pstlhBtIfce->DevPathInfo[i],'\0',sizeof(pstlhBtIfce->DevPathInfo[i]));
     }
 
     for (i=0; i<pstlhBtIfce->GattCharDevCount ;i++) {
-        g_signal_handler_disconnect(pstlhBtIfce->GattCharProxyList[i],
-                pstlhBtIfce->GattCharSignalHandlerID[i]);
-        g_object_unref(pstlhBtIfce->GattCharProxyList[i]);
+        if(pstlhBtIfce->GattCharProxyList[i]) {
+           g_signal_handler_disconnect(pstlhBtIfce->GattCharProxyList[i],
+                   pstlhBtIfce->GattCharSignalHandlerID[i]);
+           g_object_unref(pstlhBtIfce->GattCharProxyList[i]);
+           pstlhBtIfce->GattCharProxyList[i] = NULL;
+        }
         memset(pstlhBtIfce->GattCharDevPath[i],'\0',sizeof(pstlhBtIfce->GattCharDevPath[i]));
     }
 
     for (i=0; i<pstlhBtIfce->GattSerDevCount ;i++) {
-        g_signal_handler_disconnect(pstlhBtIfce->GattSerProxyList[i],
-                pstlhBtIfce->GattSerSignalHandlerID[i]);
-        g_object_unref(pstlhBtIfce->GattSerProxyList[i]);
+        if(pstlhBtIfce->GattSerProxyList[i]) {
+           g_signal_handler_disconnect(pstlhBtIfce->GattSerProxyList[i],
+                   pstlhBtIfce->GattSerSignalHandlerID[i]);
+           g_object_unref(pstlhBtIfce->GattSerProxyList[i]);
+           pstlhBtIfce->GattSerProxyList[i] = NULL;
+        }
         memset(pstlhBtIfce->GattSerDevPath[i],'\0',sizeof(pstlhBtIfce->GattSerDevPath[i]));
     }
 
     for (i=0; i<pstlhBtIfce->GattDesDevCount ;i++) {
-        g_signal_handler_disconnect(pstlhBtIfce->GattDesProxyList[i],
-                pstlhBtIfce->GattDesSignalHandlerID[i]);
-        g_object_unref(pstlhBtIfce->GattDesProxyList[i]);
+        if(pstlhBtIfce->GattDesProxyList[i]) {
+           g_signal_handler_disconnect(pstlhBtIfce->GattDesProxyList[i],
+                   pstlhBtIfce->GattDesSignalHandlerID[i]);
+           g_object_unref(pstlhBtIfce->GattDesProxyList[i]);
+           pstlhBtIfce->GattDesProxyList[i] = NULL;
+        }
         memset(pstlhBtIfce->GattDesDevPath[i],'\0',sizeof(pstlhBtIfce->GattDesDevPath[i]));
     }
 
+    g_object_unref(pstlhBtIfce->DBusObjManProxy);
+    pstlhBtIfce->DBusObjManProxy = NULL;
+    g_object_unref(pstlhBtIfce->DBusAdapProxy);
+    pstlhBtIfce->DBusAdapProxy  = NULL;
     g_object_unref(pstlhBtIfce->pGDBusConn);
+    pstlhBtIfce->pGDBusConn = NULL;
 
     free(pstlhBtIfce);
     pstlhBtIfce = NULL;
@@ -1463,12 +1481,12 @@ BtrCore_BTGetAdapterList (
                     memcpy(&paths[d][0], adapter_path, (strlen(adapter_path) < BT_MAX_DEV_PATH_LEN) ? strlen(adapter_path) : BT_MAX_DEV_PATH_LEN - 1);
                     ++d;
                 }
+                g_variant_unref(properties);
             }
-            g_variant_unref(properties);
+            g_variant_unref(ifaces_and_properties);
         }
-        g_variant_unref(ifaces_and_properties);
+        g_variant_unref(lOutObjects);
     }
-    g_variant_unref(lOutObjects);
     num = d;
     if (apBtNumAdapters && apcArrBtAdapterPath) {
         *apBtNumAdapters = num;
@@ -2024,6 +2042,7 @@ BtrCore_BTSetProp (
                 value = g_variant_new("ay", builder);
                 g_variant_builder_unref(builder);
                 bluez_gatt_characteristic1_set_value(lDBusGattCharProxy, value);
+                g_free(value);
             }
         } else if (aunBtOpIfceProp.enBtGattCharProp == enBTGattCPropFlags) {
              const gchar* const* pValue = (const gchar * const *) apvVal;
@@ -2255,15 +2274,15 @@ BtrCore_BTGetPairedDeviceInfo (
                                 ++d;
                             }
                         }
+                        g_variant_unref(prop_val);
                     }
-                    g_variant_unref(prop_val);
                 }
+                g_variant_unref(properties);
             }
-            g_variant_unref(properties);
+            g_variant_unref(ifaces_and_properties);
         }
-        g_variant_unref(ifaces_and_properties);
+        g_variant_unref(lOutObjects);
     }
-    g_variant_unref(lOutObjects);
 
     num = d;
 
@@ -2442,8 +2461,8 @@ BtrCore_BTPerformAdapterOp (
                     g_variant_unref(ifaces_and_properties);
                 }
             }
+            g_variant_unref(lOutObjects);
         }
-        g_variant_unref(lOutObjects);
         if (bAdapterFound != TRUE) {
                 return -1;
         }
@@ -2515,8 +2534,8 @@ BtrCore_BTPerformAdapterOp (
                     g_variant_unref(ifaces_and_properties);
                 }
             }
+            g_variant_unref(lOutObjects);
         }
-        g_variant_unref(lOutObjects);
 
         while (index < pstlhBtIfce->DevCount) {
             if (strcmp(pstlhBtIfce->DevPathInfo[index],deviceObjectPath) == 0) {
@@ -3921,6 +3940,7 @@ BtrCore_BTPerformLeGattOp (
             GVariantBuilder *b = g_variant_builder_new(G_VARIANT_TYPE_VARDICT);
             g_variant_builder_add(b, "{sv}", "org.bluez.GattCharacteristic1", g_variant_new_string("le"));
             GVariant *dict = g_variant_builder_end(b);
+            g_variant_builder_unref(b);
 
             result = bluez_gatt_characteristic1_call_read_value_sync(lDBusGattCharProxy,dict,&lOutObject,NULL,&error);
 
@@ -4002,6 +4022,7 @@ BtrCore_BTPerformLeGattOp (
             GVariantBuilder *b = g_variant_builder_new(G_VARIANT_TYPE_VARDICT);
             g_variant_builder_add(b, "{sv}", "org.bluez.GattCharacteristic1", g_variant_new_string("le"));
             GVariant *dict = g_variant_builder_end(b);
+            g_variant_builder_unref(b);
 
             bluez_gatt_characteristic1_call_write_value(lDBusGattCharProxy,
                     value,
@@ -4009,6 +4030,7 @@ BtrCore_BTPerformLeGattOp (
                     NULL,
                     (GAsyncReadyCallback)btrCore_BTGattCharWriteValueCb,
                     pstlhBtIfce);
+            g_free(value);
         }
     }
     else if (aenBTOpIfceType == enBTGattDescriptor) {
@@ -4026,6 +4048,7 @@ BtrCore_BTPerformLeGattOp (
             GVariantBuilder *b = g_variant_builder_new(G_VARIANT_TYPE_VARDICT);
             g_variant_builder_add(b, "{sv}", "org.bluez.GattDescriptor1", g_variant_new_string("le"));
             GVariant *dict = g_variant_builder_end(b);
+            g_variant_builder_unref(b);
 
             result = bluez_gatt_descriptor1_call_read_value_sync(lDBusGattDesProxy,dict,&lOutObject,NULL,&error);
 
@@ -4099,6 +4122,7 @@ BtrCore_BTPerformLeGattOp (
             GVariantBuilder *b = g_variant_builder_new(G_VARIANT_TYPE_VARDICT);
             g_variant_builder_add(b, "{sv}", "org.bluez.GattDescriptor1", g_variant_new_string("le"));
             GVariant *dict = g_variant_builder_end(b);
+            g_variant_builder_unref(b);
 
             bluez_gatt_descriptor1_call_write_value(lDBusGattDesProxy,
                     value,
@@ -4106,6 +4130,7 @@ BtrCore_BTPerformLeGattOp (
                     NULL,
                     (GAsyncReadyCallback)btrCore_BTGattDesWriteValueCb,
                     pstlhBtIfce);
+            g_free(value);
         }
 
     }
@@ -4695,6 +4720,8 @@ btrCore_bluezDeviceDisappearedCb (
             if (rm_proxy != NULL && rm_handler_id != 0) {
                 g_signal_handler_disconnect(rm_proxy,rm_handler_id);
                 BTRCORELOG_INFO ("SignalDisconnected for object : %s\n", object);
+                g_object_unref(rm_proxy);
+                rm_proxy = NULL;
             }
 
             if (pstlhBtIfce->fpcBTLeGattPath) {
@@ -4739,6 +4766,8 @@ btrCore_bluezDeviceDisappearedCb (
             if (rm_proxy != NULL && rm_handler_id != 0) {
                 g_signal_handler_disconnect(rm_proxy,rm_handler_id);
                 BTRCORELOG_INFO ("SignalDisconnected for object : %s\n", object);
+                g_object_unref(rm_proxy);
+                rm_proxy = NULL;
             }
 
 
@@ -4782,6 +4811,8 @@ btrCore_bluezDeviceDisappearedCb (
             if (rm_proxy != NULL && rm_handler_id != 0) {
                 g_signal_handler_disconnect(rm_proxy,rm_handler_id);
                 BTRCORELOG_INFO ("SignalDisconnected for object : %s\n", object);
+                g_object_unref(rm_proxy);
+                rm_proxy = NULL;
             }
 
             if ((ui32DeviceIfceLen > 0) && (ui32DeviceIfceLen < (BT_MAX_STR_LEN - 1))) {
@@ -4838,6 +4869,8 @@ btrCore_bluezDeviceDisappearedCb (
         if (rm_proxy != NULL && rm_handler_id != 0) {
             g_signal_handler_disconnect(rm_proxy,rm_handler_id);
             BTRCORELOG_INFO ("SignalDisconnected for object : %s\n", object);
+            g_object_unref(rm_proxy);
+            rm_proxy = NULL;
         }
 
         enBTDeviceType  lenBTDevType = enBTDevUnknown;

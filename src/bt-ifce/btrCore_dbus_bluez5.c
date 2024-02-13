@@ -96,7 +96,7 @@
 #define BT_BLUEZ_VERSION_5_55               "5.55"
 
 #define MAC_ADDRESS_LENGTH 18
-
+#define MAX_NINTENDO_PATH_LEN 200
 typedef struct _stBTMediaInfo {
     unsigned char   ui8Codec;
     char            pcState[BT_MAX_STR_LEN];
@@ -5615,15 +5615,52 @@ BtrCore_BTDisableEnhancedRetransmissionMode (
 
     return i32OpRet;
 }
+//sourced from linux/drivers/power/supply/power_supply_sysfs.c
+static const char * const BTCORE_CAPACITY_LEVEL_TEXT[] = {
+    "Unknown",
+    "Critical",
+    "Low",
+    "Normal",
+    "High",
+    "Full",
+    NULL
+};
+static const unsigned char BTCORE_CAPACITY_VALUES[] = 
+{
+    0, //UNKNOWN
+    5, //CRITICAL
+    20, //LOW
+    50, //NORMAL
+    80, //HIGH
+    100 //FULL
+
+};
+static unsigned char BtrCore_ConvertCapacityLevel(const char * pcBatteryLevelString)
+{
+    unsigned char i;
+    for (i = 0; BTCORE_CAPACITY_LEVEL_TEXT[i] != NULL; i++)
+    {
+        if (!strncmp(BTCORE_CAPACITY_LEVEL_TEXT[i], pcBatteryLevelString, strlen(BTCORE_CAPACITY_LEVEL_TEXT[i])))
+        {
+            BTRCORELOG_ERROR("Converted string: %s into value %d\n",BTCORE_CAPACITY_LEVEL_TEXT[i], BTCORE_CAPACITY_VALUES[i]);
+            return BTCORE_CAPACITY_VALUES[i];
+        }
+    }
+    BTRCORELOG_ERROR("Capacity level string not found, returning 0 for UNKNOWN\n");
+    return 0;
+
+}
 static int
 BtrCore_BTGetBatteryFromHid(unsigned char * pDeviceBatteryLevel, char * pcMacAddress)
 {
     struct udev *udev_context = NULL;
-    struct udev_device *dev = NULL;
+    struct udev_device *dev = NULL, *nintendo_dev = NULL;
     struct udev_enumerate *enumerate_context = NULL;
-    struct udev_list_entry *battery_devices = NULL, *dev_list_entry = NULL, *value_entry = NULL;
+    struct udev_list_entry *battery_devices = NULL, *dev_list_entry = NULL;
     const char *path;
-    if (!pcMacAddress || !pcMacAddress)
+    char nintendo_device_path[MAX_NINTENDO_PATH_LEN] = {0};
+    int i32OpRet  = -1;
+    if (!pDeviceBatteryLevel || !pcMacAddress)
     {
         BTRCORELOG_ERROR("Either mac or battery lavel is null, could not get battery from power supply file\n");
         return -1;
@@ -5652,28 +5689,55 @@ BtrCore_BTGetBatteryFromHid(unsigned char * pDeviceBatteryLevel, char * pcMacAdd
     }
     udev_list_entry_foreach(dev_list_entry, battery_devices) {
         path = udev_list_entry_get_name(dev_list_entry);
-        if (strstr(path, pcMacAddress))
+        BTRCORELOG_TRACE("Checking path: %s", path);
+        if (strstr(path, pcMacAddress) || strstr(path, "nintendo_switch_controller_battery"))
         {
-            dev = udev_device_new_from_syspath(udev_context, path);
-            BTRCORELOG_INFO("Querying path for battery: %s\n", udev_device_get_devpath(dev));
-            udev_list_entry_foreach(value_entry, udev_device_get_properties_list_entry(dev)) {
-       
-                if (strstr(udev_list_entry_get_name(value_entry), "POWER_SUPPLY_CAPACITY"))
+            //if device is a nintendo we need to do further work to ensure it is the correct device
+            if (strstr(path, "nintendo_switch_controller_battery"))
+            {
+                snprintf(nintendo_device_path, MAX_NINTENDO_PATH_LEN - 1, "%s%s", path, "/device/");
+                //need to check if mac address matches in the power_supply/*/device folder
+                BTRCORELOG_DEBUG("Querying device path: %s\n", nintendo_device_path);
+                nintendo_dev = udev_device_new_from_syspath(udev_context, nintendo_device_path);
+                if (!nintendo_dev)
                 {
-                    BTRCORELOG_DEBUG("PROPERTY:%s VALUE:%s\n",udev_list_entry_get_name(value_entry), udev_list_entry_get_value(value_entry)); 
-                    BTRCORELOG_INFO("Found battery level: %ld\n", strtol(udev_list_entry_get_value(value_entry),NULL, 10));
-                    *pDeviceBatteryLevel = strtol(udev_list_entry_get_value(value_entry),NULL, 10);
-                    udev_device_unref(dev);
-                    udev_enumerate_unref(enumerate_context);
-                    udev_unref(udev_context);
-                    return 0;
+                    BTRCORELOG_ERROR("Could not create nintendo device from syspath\n");
+                    continue;
+                }
+                if (udev_device_get_property_value(nintendo_dev, "HID_UNIQ"))
+                {
+                    if(!strstr(udev_device_get_property_value(nintendo_dev, "HID_UNIQ"), pcMacAddress))
+                    {
+                        BTRCORELOG_DEBUG("Nintendo device is not the intended target\n");
+                        udev_device_unref(nintendo_dev);
+                        continue;
+                    }
+                    BTRCORELOG_DEBUG("Nintendo device is the intended target\n");
+                    udev_device_unref(nintendo_dev);
                 }
             }
-            BTRCORELOG_ERROR("Could not get capacity from %s\n", path);
+            dev = udev_device_new_from_syspath(udev_context, path);
+            if (udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"))
+            {
+                BTRCORELOG_DEBUG("Reading from POWER_SUPPLY_CAPACITY_LEVEL, battery level: %s\n", udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"));
+                *pDeviceBatteryLevel = BtrCore_ConvertCapacityLevel(udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"));
+                i32OpRet = 0;
+            }
+            else if (udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"))
+            {
+                BTRCORELOG_DEBUG("Reading from POWER_SUPPLY_CAPACITY, battery level: %s\n", udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"));
+                *pDeviceBatteryLevel = strtol(udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"),NULL, 10);
+                i32OpRet = 0;
+            }
+            else
+            {
+                BTRCORELOG_ERROR("Could not get capacity from %s\n", path);
+                i32OpRet = -1;
+            }
             udev_device_unref(dev);
             udev_enumerate_unref(enumerate_context);
             udev_unref(udev_context);
-            return -1;
+            return i32OpRet;
         }
     }
     BTRCORELOG_ERROR("Requested device not found\n");
@@ -5681,7 +5745,6 @@ BtrCore_BTGetBatteryFromHid(unsigned char * pDeviceBatteryLevel, char * pcMacAdd
     udev_unref(udev_context);
     return -1;
 }
-
 
 int BtrCore_BTGetBatteryLevel (
     void*        apstBtIfceHdl,

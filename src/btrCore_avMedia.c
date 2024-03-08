@@ -1025,6 +1025,7 @@ BTRCore_AVMedia_Init (
     lstBtA2dpSbcCaps.frequency |= BTR_SBC_SAMPLING_FREQ_44100;
 #endif
 
+#ifdef STREAM_IN_SUPPORTED
     MEMCPY_S(pstlhBTRCoreAVM->pstBTMediaConfigIn, MAX(MAX(sizeof(a2dp_aac_t), sizeof(a2dp_mpeg_t)), sizeof(a2dp_sbc_t)), &lstBtA2dpSbcCaps, sizeof(a2dp_sbc_t));
     lBtAVMediaASrcRegRet = BtrCore_BTRegisterMedia(apBtConn,
                                                    apBtAdapter,
@@ -1034,6 +1035,13 @@ BTRCore_AVMedia_Init (
                                                    (void*)&lstBtA2dpSbcCaps,
                                                    sizeof(lstBtA2dpSbcCaps),
                                                    lBtAVMediaDelayReport);
+
+#else
+
+  lBtAVMediaASrcRegRet = 0;
+  BTRCORELOG_INFO("Streaming in from bluetooth device is not supported\n");
+
+#endif
 
 #if defined(AAC_SUPPORTED)
     a2dp_aac_t lstBtA2dpAacCaps;

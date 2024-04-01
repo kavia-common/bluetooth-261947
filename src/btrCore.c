@@ -2373,7 +2373,14 @@ btrCore_OutTask (
                                 pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected = FALSE;
                                 postEvent = TRUE;
                             }
-
+                            else if ((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStSuspended) &&
+                                    (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState == enBTRCoreDevStDisconnecting) &&
+                                    (pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].bDeviceConnected == FALSE)) {
+                                pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDeviceCurrState;
+                                pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = enBTRCoreDevStDisconnected;
+                                postEvent = TRUE;
+                                BTRCORELOG_TRACE("Device went to suspended state, so marking the device state as - %d \n",pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState);
+                            }
                             // move this out of if block. populating stDevStatusCbInfo should be done common for both paired and scanned devices 
                             if (postEvent) {
                                 pstlhBTRCore->stDevStatusCbInfo.deviceId           = pstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx].tDeviceId;

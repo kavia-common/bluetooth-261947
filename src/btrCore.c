@@ -4104,18 +4104,15 @@ BTRCore_PairDevice (
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_Joystick)      ||
         (pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad)) {
 
+    
+        BTRCORELOG_DEBUG ("Setting the adapter to pairable mode\n");
+        lunBtOpAdapProp.enBtAdapterProp = enBTAdPropPairable;
 
-        if (pstScannedDev->enDeviceType == enBTRCore_DC_HID_GamePad) {
-            BTRCORELOG_DEBUG (" Setting the adapter to pairable mode\n");
-            lunBtOpAdapProp.enBtAdapterProp = enBTAdPropPairable;
-
-           if (BtrCore_BTSetProp(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, enBTAdapter, lunBtOpAdapProp, &ispairable)) {
-                BTRCORELOG_ERROR ("Set Adapter Property enBTAdPropPairable - FAILED\n");
-                return enBTRCoreFailure;
-            }
-        } else {
-            BTRCORELOG_DEBUG (" Non HID Devices\n");
+        if (BtrCore_BTSetProp(pstlhBTRCore->connHdl, pstlhBTRCore->curAdapterPath, enBTAdapter, lunBtOpAdapProp, &ispairable)) {
+            BTRCORELOG_ERROR ("Set Adapter Property enBTAdPropPairable - FAILED\n");
+            return enBTRCoreFailure;
         }
+      
         BTRCORELOG_DEBUG ("We will do a Async Pairing for the HID Devices\n");
         pairingOp = enBTAdpOpCreatePairedDevASync;
         /* During pairing process, after unregistering the agent adapter pairable mode

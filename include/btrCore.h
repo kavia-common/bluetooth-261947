@@ -362,6 +362,8 @@ typedef struct _stBTRCoreConnCBInfo {
         stBTRCoreBTDevice        stFoundDevice;
         stBTRCoreBTDevice        stKnownDevice;
     };
+    enBTRCoreDeviceState    eDevicePrevState;
+    enBTRCoreDeviceState    eDeviceCurrState;
 } stBTRCoreConnCBInfo;
 
 typedef struct _stBTRCoreDevMediaPcmInfo {

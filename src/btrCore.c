@@ -765,9 +765,10 @@ static BOOLEAN btrCore_IsDeviceRdkRcu(
     unsigned short ui16Appearance
 ) {
     unsigned char i;
-    if (!pcAddress)
+    if (pcAddress == NULL)
     {
         BTRCORELOG_ERROR("Received NULL mac address\n");
+        return FALSE;
     }
 
     if (ui16Appearance == BTRCORE_REMOTE_CONTROL_APPEARANCE)
@@ -2509,7 +2510,10 @@ btrCore_OutTask (
                                                      (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState == enBTRCoreDevStInitialized)))) {
                                                 if (!((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPaired) &&
                                                     (leBTDevState == enBTRCoreDevStDisconnected) && (lenBTRCoreMapDevType == enBTRCoreHID))) {
-                                                     pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                                     if (!(leBTDevState == enBTRCoreDevStConnected &&
+                                                         pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPlaying)) {
+                                                         pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                                     }
                                                 }
                                         }
                                      
@@ -2536,8 +2540,11 @@ btrCore_OutTask (
                                                  (pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState != enBTRCoreDevStPlaying))) {
                                                  if (!((pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPaired) &&
                                                       (leBTDevState == enBTRCoreDevStDisconnected) && (lenBTRCoreMapDevType == enBTRCoreHID))) {
-                                                       pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
-                                                       pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = leBTDevState;
+                                                       if (!(leBTDevState == enBTRCoreDevStConnected &&
+                                                           pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStPlaying)) {
+                                                           pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState = pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
+                                                           pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = leBTDevState;
+                                                       }
                                                  }
                                             }
                                             else {
@@ -6795,7 +6802,6 @@ btrCore_BTDeviceConnectionIntimationCb (
         if (apstBTDeviceInfo->pcName[0] != '\0')
             strncpy(lpstlhBTRCore->stConnCbInfo.cConnAuthDeviceName, apstBTDeviceInfo->pcName, (strlen(apstBTDeviceInfo->pcName) < (BTRCORE_STR_LEN - 1)) ? strlen(apstBTDeviceInfo->pcName) : BTRCORE_STR_LEN - 1);
 
-
         MEMCPY_S(&lpstlhBTRCore->stConnCbInfo.stFoundDevice,sizeof(lpstlhBTRCore->stConnCbInfo.stFoundDevice), &lstFoundDevice, sizeof(stBTRCoreBTDevice));
         lpstlhBTRCore->stConnCbInfo.stFoundDevice.bFound = TRUE;
 
@@ -6870,6 +6876,8 @@ btrCore_BTDeviceAuthenticationCb (
 
         if ((i32KnownDevIdx = btrCore_AddDeviceToKnownDevicesArr(lpstlhBTRCore, apstBTDeviceInfo)) != -1) {
             MEMCPY_S(&lpstlhBTRCore->stConnCbInfo.stKnownDevice,sizeof(lpstlhBTRCore->stConnCbInfo.stKnownDevice), &lpstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx], sizeof(stBTRCoreBTDevice));
+            lpstlhBTRCore->stConnCbInfo.eDevicePrevState = lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState;
+            lpstlhBTRCore->stConnCbInfo.eDeviceCurrState = lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
             BTRCORELOG_DEBUG ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d Unique DevID = %lld\n", i32KnownDevIdx, lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId);
         }
 

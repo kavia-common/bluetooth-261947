@@ -210,6 +210,7 @@
 #define BTR_MEDIA_PLAYLIST_ID               0x8000000000000000
 #define BTR_MEDIA_BROWSER_ID                0x0
 
+#define BTR_SELECT_CONF_TIMEOUT 3 * G_USEC_PER_SEC
 //TODO Move to Private Header
 typedef enum _enBTRCoreAVMTransportPathState {
     enAVMTransportStConnected,
@@ -291,6 +292,7 @@ typedef struct _stBTRCoreAVMediaHdl {
     void*                               pstBTMediaConfigIn;
     char*                               pcAVMediaTransportPathOut;
     char*                               pcAVMediaTransportPathIn;
+    int64_t                             i64LastSelectConfigTime;
 
     unsigned short                      ui16AVMediaTransportDelay;
     unsigned char                       ui8AVMediaTransportVolume;
@@ -981,6 +983,7 @@ BTRCore_AVMedia_Init (
     pstlhBTRCoreAVM->eAVMediaTypeIn                 = eBTRCoreAVMTypeUnknown;
     pstlhBTRCoreAVM->pcAVMediaTransportPathOut      = NULL;
     pstlhBTRCoreAVM->pcAVMediaTransportPathIn       = NULL;
+    pstlhBTRCoreAVM->i64LastSelectConfigTime        = 0;
     pstlhBTRCoreAVM->pcAVMediaPlayerPath            = NULL;
     pstlhBTRCoreAVM->pcAVMediaControlPath           = NULL;
     pstlhBTRCoreAVM->pvThreadData                   = NULL;
@@ -2475,6 +2478,18 @@ btrCore_AVMedia_NegotiateMediaCb (
 
     pstlhBTRCoreAVM = (stBTRCoreAVMediaHdl*)apUserData;
 
+    if (pstlhBTRCoreAVM->eAVMediaTypeOut == eBTRCoreAVMTypeSBC &&
+    pstlhBTRCoreAVM->pcAVMediaTransportPathOut == NULL &&
+    (g_get_monotonic_time() - pstlhBTRCoreAVM->i64LastSelectConfigTime > BTR_SELECT_CONF_TIMEOUT))
+    {
+        BTRCORELOG_ERROR("Due to an error, a previous device has failed to connect after calling select configuration - resetting so the new device can connect\n");
+        pstlhBTRCoreAVM->eAVMediaTypeOut = eBTRCoreAVMTypeUnknown;
+    }
+    else if (pstlhBTRCoreAVM->eAVMediaTypeOut == eBTRCoreAVMTypeSBC)
+    {
+        BTRCORELOG_ERROR("There is already an active SBC output device, function will not return configuration parameters, there may alse be another connection in progress\n");
+    }
+
 
     if (aenBTMediaType == enBTMediaTypeSBC) {
         a2dp_sbc_t* apBtMediaSBCCaps = (a2dp_sbc_t*)apBtMediaCapsInput;
@@ -2802,6 +2817,10 @@ btrCore_AVMedia_NegotiateMediaCb (
     }
     else if (aenBTMediaType == enBTMediaTypeMP3) {
 
+    }
+    if (*appBtMediaCapsOutput)
+    {
+        pstlhBTRCoreAVM->i64LastSelectConfigTime = g_get_monotonic_time();
     }
 
     return *appBtMediaCapsOutput ? 0 : -1;

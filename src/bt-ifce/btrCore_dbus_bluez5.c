@@ -94,6 +94,8 @@
 #define BT_BLUEZ_VERSION_5_48               "5.48"
 #define BT_BLUEZ_VERSION_5_54               "5.54"
 #define BT_BLUEZ_VERSION_5_55               "5.55"
+#define BT_BLUEZ_VERSION_5_66               "5.66"
+#define BT_BLUEZ_VERSION_5_77               "5.77"
 
 #define MAC_ADDRESS_LENGTH 18
 #define MAX_NINTENDO_PATH_LEN 200
@@ -3352,7 +3354,7 @@ BtrCore_BTUnregisterAgent (
     /* UnregisterAgent in bluez5.54 internal it is setting Pairable false.
      * due to this pairing is failing, to avoid this implicitly setting
      * Pairable true here */
-    if (!strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_55, strlen(BT_BLUEZ_VERSION_5_55)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_54, strlen(BT_BLUEZ_VERSION_5_54)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_48, strlen(BT_BLUEZ_VERSION_5_48)) )
+    if (!strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_55, strlen(BT_BLUEZ_VERSION_5_55)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_54, strlen(BT_BLUEZ_VERSION_5_54)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_48, strlen(BT_BLUEZ_VERSION_5_48)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_77, strlen(BT_BLUEZ_VERSION_5_77)) )
     {
         unBTOpIfceProp  lunBtOpAdapProp;
         int             isPairable = 1;
@@ -8319,7 +8321,7 @@ btrCore_BTDBusConnectionFilterCb (
                     unsigned short          lDelay  = 0xFFFFu;
                     char*                   pcState = NULL;
 
-                    if (!strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_55, strlen(BT_BLUEZ_VERSION_5_55)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_54, strlen(BT_BLUEZ_VERSION_5_54))) {
+                    if (!strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_55, strlen(BT_BLUEZ_VERSION_5_55)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_54, strlen(BT_BLUEZ_VERSION_5_54)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_66, strlen(BT_BLUEZ_VERSION_5_66)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_66, strlen(BT_BLUEZ_VERSION_5_66)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_77, strlen(BT_BLUEZ_VERSION_5_77))) {
                         ui32DeviceIfceLen = strstr(apcMediaTransIface, "/sep") - apcMediaTransIface;
                     }
 

@@ -82,6 +82,7 @@
 #define BT_BLUEZ_VERSION_5_45               "5.45"
 #define BT_BLUEZ_VERSION_5_48               "5.48"
 #define BT_BLUEZ_VERSION_5_54               "5.54"
+#define BT_BLUEZ_VERSION_5_77               "5.77"
 
 #define BT_MAX_ADAPTERS                      4
 #define BT_MAX_DEVICES                       64
@@ -1418,7 +1419,7 @@ BtrCore_BTUnregisterAgent (
     /* UnregisterAgent in bluez5.54 internal it is setting Pairable false.
      * due to this pairing is failing, to avoid this implicitly setting
      * Pairable true here */
-    if (!strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_54, strlen(BT_BLUEZ_VERSION_5_54)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_48, strlen(BT_BLUEZ_VERSION_5_48)))
+    if (!strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_54, strlen(BT_BLUEZ_VERSION_5_54)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_48, strlen(BT_BLUEZ_VERSION_5_48)) || !strncmp(pstlhBtIfce->pcBTVersion, BT_BLUEZ_VERSION_5_77, strlen(BT_BLUEZ_VERSION_5_77)))
     {
         unBTOpIfceProp  lunBtOpAdapProp;
         int             isPairable = 1;

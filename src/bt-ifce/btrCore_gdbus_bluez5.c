@@ -1780,6 +1780,8 @@ BtrCore_BTGetProp (
             }
             byteValue[u16idx] = '\0';
             memcpy (apvVal, byteValue, BT_MAX_STR_LEN-1);
+            g_variant_unref(lOutObject);
+
         }
         else if (aunBtOpIfceProp.enBtGattCharProp == enBTGattCPropNotifying) {
             int* ptr = (int*) apvVal;
@@ -1886,6 +1888,7 @@ BtrCore_BTGetProp (
             }
             byteValue[u16idx] = '\0';
             memcpy (apvVal, byteValue, BT_MAX_STR_LEN-1);
+            g_variant_unref(lOutObject);
         }
         else if (aunBtOpIfceProp.enBtGattDescProp == enBTGattDPropFlags) {
             gchar **arg,**p;
@@ -3968,6 +3971,8 @@ BtrCore_BTPerformLeGattOp (
                 }
                 byteValue[u16idx] = '\0';
                 memcpy (rpLeOpRes, byteValue, BT_MAX_STR_LEN-1);
+
+                g_variant_unref(lOutObject);
                 BTRCORELOG_DEBUG ("rpLeOpRes : %s\n", rpLeOpRes);
             }
         }
@@ -4075,6 +4080,8 @@ BtrCore_BTPerformLeGattOp (
                 }
                 byteValue[u16idx] = '\0';
                 memcpy (rpLeOpRes, byteValue, BT_MAX_STR_LEN-1);
+
+                g_variant_unref(lOutObject);
                 BTRCORELOG_DEBUG ("rpLeOpRes : %s\n", rpLeOpRes);
             }
         }
@@ -5111,6 +5118,8 @@ btrCore_BTGattDesPropertyChangedCb (
                 for (i=0; i<n_elements ;i++)
                     g_print("%02x",array[i]);
                 g_print("\n");
+
+                g_variant_unref(lOutObjects);
             }
         }
     }
@@ -5203,6 +5212,8 @@ btrCore_BTGattCharPropertyChangedCb (
                 for (i=0; i<n_elements ;i++)
                     g_print("%02x",array[i]);
                 g_print("\n");
+
+                g_variant_unref(lOutObjects);
             }
 
         }

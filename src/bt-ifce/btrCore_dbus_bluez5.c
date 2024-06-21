@@ -361,7 +361,7 @@ btrCore_BTMapDevClasstoDevType (
             lenBtDevType = enBTDevHID;
             break;
         default:
-            BTRCORELOG_DEBUG ("Its a enBTDevUnknown\n");                   
+            BTRCORELOG_INFO ("Its a enBTDevUnknown\n");                   
             lenBtDevType = enBTDevUnknown;
             break;
         }
@@ -1134,7 +1134,7 @@ btrCore_BTParseAdapter (
             }
             else if (strcmp (pcKey, "Discovering") == 0 && dbus_type == DBUS_TYPE_BOOLEAN) {
                 dbus_message_iter_get_basic(&dict_entry_value_iter, &apstBTAdapterInfo->bDiscovering);
-                BTRCORELOG_DEBUG ("bDiscovering            = %d\n", apstBTAdapterInfo->bDiscovering);
+                BTRCORELOG_INFO ("bDiscovering            = %d\n", apstBTAdapterInfo->bDiscovering);
             }
             else if (strcmp (pcKey, "Modalias") == 0 && dbus_type == DBUS_TYPE_STRING) {
                 dbus_message_iter_get_basic(&dict_entry_value_iter, &pcVal);
@@ -1292,12 +1292,11 @@ btrCore_BTParseDevice (
  #endif
             }
             else if (strcmp (pcKey, "Modalias") == 0) {
-                BTRCORELOG_INFO ("Modalias available\n");
                 dbus_message_iter_next(&dict_i);
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &pcModalias);
                 strncpy(apstBTDeviceInfo->pcModalias, pcModalias, BT_MAX_STR_LEN-1);
-                BTRCORELOG_INFO ("Modalias       = %s bluez : %s\n", apstBTDeviceInfo->pcModalias, pcModalias);
+                BTRCORELOG_TRACE ("Modalias       = %s bluez : %s\n", apstBTDeviceInfo->pcModalias, pcModalias);
             }
             else if (strcmp (pcKey, "Appearance") == 0) {
                 dbus_message_iter_next(&dict_i);
@@ -1354,21 +1353,21 @@ btrCore_BTParseDevice (
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &ui32Class);
                 apstBTDeviceInfo->ui32Class = ui32Class;
-                BTRCORELOG_DEBUG ("ui32Class       = %d\n", apstBTDeviceInfo->ui32Class);
+                BTRCORELOG_TRACE ("ui32Class       = %d\n", apstBTDeviceInfo->ui32Class);
             }
             else if (strcmp (pcKey, "Paired") == 0) {
                 dbus_message_iter_next(&dict_i);
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &bPaired);
                 apstBTDeviceInfo->bPaired = bPaired;
-                BTRCORELOG_DEBUG ("bPaired         = %d\n", apstBTDeviceInfo->bPaired);
+                BTRCORELOG_TRACE ("bPaired         = %d\n", apstBTDeviceInfo->bPaired);
             }
             else if (strcmp (pcKey, "Connected") == 0) {
                 dbus_message_iter_next(&dict_i);
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &bConnected);
                 apstBTDeviceInfo->bConnected = bConnected;
-                BTRCORELOG_DEBUG ("bConnected      = %d\n", apstBTDeviceInfo->bConnected);
+                BTRCORELOG_TRACE ("bConnected      = %d\n", apstBTDeviceInfo->bConnected);
             }
             else if (strcmp (pcKey, "Trusted") == 0) {
                 dbus_message_iter_next(&dict_i);
@@ -1382,7 +1381,7 @@ btrCore_BTParseDevice (
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &bBlocked);
                 apstBTDeviceInfo->bBlocked = bBlocked;
-                BTRCORELOG_TRACE ("bBlocked        = %d\n", apstBTDeviceInfo->bBlocked);
+                BTRCORELOG_TRACE ("bBlocked       = %d\n", apstBTDeviceInfo->bBlocked);
             }
             else if (strcmp (pcKey, "Alias") == 0) {
                 dbus_message_iter_next(&dict_i);
@@ -1402,7 +1401,7 @@ btrCore_BTParseDevice (
                 dbus_message_iter_recurse(&dict_i, &variant_i);
                 dbus_message_iter_get_basic(&variant_i, &i16RSSI);
                 apstBTDeviceInfo->i32RSSI = i16RSSI;
-                BTRCORELOG_DEBUG ("i32RSSI         = %d\n", apstBTDeviceInfo->i32RSSI);
+                BTRCORELOG_TRACE ("i32RSSI         = %d\n", apstBTDeviceInfo->i32RSSI);
             }
             else if (strcmp (pcKey, "UUIDs") == 0) {
                 dbus_message_iter_next(&dict_i);
@@ -3670,7 +3669,7 @@ BtrCore_BTGetIfceNameVersion (
     strncpy(apBtOutVersion, lcpVersion, strlen(lcpVersion) + 1);
     strncpy(pstlhBtIfce->pcBTVersion, lcpVersion, strlen(lcpVersion));
 
-    BTRCORELOG_WARN ("Bluez Version - %s\n", apBtOutVersion);
+    BTRCORELOG_DEBUG ("Bluez Version - %s\n", apBtOutVersion);
 
     return 0;
 }
@@ -5708,24 +5707,24 @@ BtrCore_BTGetBatteryFromHid(unsigned char * pDeviceBatteryLevel, char * pcMacAdd
                 {
                     if(!strstr(udev_device_get_property_value(nintendo_dev, "HID_UNIQ"), pcMacAddress))
                     {
-                        BTRCORELOG_DEBUG("Nintendo device is not the intended target\n");
+                        BTRCORELOG_INFO("Nintendo device is not the intended target\n");
                         udev_device_unref(nintendo_dev);
                         continue;
                     }
-                    BTRCORELOG_DEBUG("Nintendo device is the intended target\n");
+                    BTRCORELOG_INFO("Nintendo device is the intended target\n");
                     udev_device_unref(nintendo_dev);
                 }
             }
             dev = udev_device_new_from_syspath(udev_context, path);
             if (udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"))
             {
-                BTRCORELOG_DEBUG("Reading from POWER_SUPPLY_CAPACITY_LEVEL, battery level: %s\n", udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"));
+                BTRCORELOG_INFO("Reading from POWER_SUPPLY_CAPACITY_LEVEL, battery level: %s\n", udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"));
                 *pDeviceBatteryLevel = BtrCore_ConvertCapacityLevel(udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY_LEVEL"));
                 i32OpRet = 0;
             }
             else if (udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"))
             {
-                BTRCORELOG_DEBUG("Reading from POWER_SUPPLY_CAPACITY, battery level: %s\n", udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"));
+                BTRCORELOG_INFO("Reading from POWER_SUPPLY_CAPACITY, battery level: %s\n", udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"));
                 *pDeviceBatteryLevel = strtol(udev_device_get_property_value(dev, "POWER_SUPPLY_CAPACITY"),NULL, 10);
                 i32OpRet = 0;
             }
@@ -7930,7 +7929,7 @@ btrCore_BTDBusConnectionFilterCb (
     lpcSender       = dbus_message_get_sender(apDBusMsg);
     lpcDestination  = dbus_message_get_destination(apDBusMsg);
   
-    BTRCORELOG_INFO ("%s Sender=%s -> Dest=%s Path=%s; Interface=%s; Member=%s\n",
+    BTRCORELOG_DEBUG ("%s Sender=%s -> Dest=%s Path=%s; Interface=%s; Member=%s\n",
                     btrCore_DBusType2Name(li32MessageType),
                     lpcSender ? lpcSender : "Null",
                     lpcDestination ? lpcDestination : "Null",
@@ -7957,7 +7956,7 @@ btrCore_BTDBusConnectionFilterCb (
         if (dbus_message_iter_get_arg_type(&lDBusMsgIter) == DBUS_TYPE_ARRAY) {
             if (lpcDBusIface) {
                 if (!strcmp(lpcDBusIface, BT_DBUS_BLUEZ_ADAPTER_PATH)) {
-                    BTRCORELOG_INFO ("Property Changed! : %s\n", BT_DBUS_BLUEZ_ADAPTER_PATH);
+                    BTRCORELOG_DEBUG ("Property Changed! : %s\n", BT_DBUS_BLUEZ_ADAPTER_PATH);
 
                     {
                         DBusMessageIter lDBusMsgIterDict, lDBusMsgIter1;
@@ -8010,7 +8009,7 @@ btrCore_BTDBusConnectionFilterCb (
                     }
                 }
                 else if (!strcmp(lpcDBusIface, BT_DBUS_BLUEZ_DEVICE_PATH)) {
-                    BTRCORELOG_INFO ("Property Changed! : %s\n", BT_DBUS_BLUEZ_DEVICE_PATH);
+                    BTRCORELOG_DEBUG ("Property Changed! : %s\n", BT_DBUS_BLUEZ_DEVICE_PATH);
                     DBusMessageIter lDBusMsgIterDict;
                     const char* pui8DevPath = dbus_message_get_path(apDBusMsg);
                     int settingRSSItoZero = 0;
@@ -8032,11 +8031,12 @@ btrCore_BTDBusConnectionFilterCb (
 
                     if (dbus_message_iter_get_arg_type(&lDBusMsgIterDict) == DBUS_TYPE_INVALID) {
                         settingRSSItoZero = 1;
-                        BTRCORELOG_INFO ("Setting Dev %s RSSI to 0...\n", pstBTDeviceInfo->pcAddress);
+                        BTRCORELOG_DEBUG ("Setting Dev %s RSSI to 0...\n", pstBTDeviceInfo->pcAddress);
                     }
                     else {
                         DBusMessageIter lDBusMsgParse;
 
+                        BTRCORELOG_INFO ("Device MAC address %s\n", pstBTDeviceInfo->pcAddress);
                         while (dbus_message_iter_get_arg_type(&lDBusMsgIterDict) == DBUS_TYPE_DICT_ENTRY) {
                             dbus_message_iter_recurse (&lDBusMsgIterDict, &lDBusMsgParse);
 
@@ -8045,7 +8045,7 @@ btrCore_BTDBusConnectionFilterCb (
                                 const char *pNameOfProperty = NULL;
 
                                 dbus_message_iter_get_basic(&lDBusMsgParse, &pNameOfProperty);
-                                BTRCORELOG_DEBUG ("%s received event <%s>\n", BT_DBUS_BLUEZ_DEVICE_PATH, pNameOfProperty);
+                                BTRCORELOG_INFO ("%s received event <%s>\n", BT_DBUS_BLUEZ_DEVICE_PATH, pNameOfProperty);
 
                                 if (strcmp (pNameOfProperty, "Paired") == 0) {
                                     dbus_message_iter_next(&lDBusMsgParse);
@@ -8053,21 +8053,21 @@ btrCore_BTDBusConnectionFilterCb (
                                     dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &bPaired);
                                     pstBTDeviceInfo->bPaired = bPaired;
                                     bPairingEvent = 1;
-                                    BTRCORELOG_DEBUG ("bPaired = %d\n", bPaired);
+                                    BTRCORELOG_INFO ("bPaired = %d\n", bPaired);
                                 }
                                 else if (strcmp (pNameOfProperty, "Connected") == 0) {
                                     dbus_message_iter_next(&lDBusMsgParse);
                                     dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
                                     dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &bConnected);
                                     bConnectEvent = 1;
-                                    BTRCORELOG_DEBUG ("bConnected = %d\n", bConnected);
+                                    BTRCORELOG_INFO ("bConnected = %d\n", bConnected);
                                 }
                                 else if (strcmp (pNameOfProperty, "ServicesResolved") == 0) {
                                     dbus_message_iter_next(&lDBusMsgParse);
                                     dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
                                     dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &bSrvResolved);
                                     bSrvResolvedEvent = 1;
-                                    BTRCORELOG_DEBUG ("bServicesResolved = %d\n", bSrvResolved);
+                                    BTRCORELOG_INFO ("bServicesResolved = %d\n", bSrvResolved);
                                 }
                                 else if (strcmp (pNameOfProperty, "RSSI") == 0) {
                                     dbus_message_iter_next(&lDBusMsgParse);
@@ -8113,7 +8113,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     dbus_message_iter_next(&lDBusMsgParse);
                                     dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
                                     dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &ui16Appearance);
-                                    BTRCORELOG_DEBUG("Received new Appearance %hd", ui16Appearance);
+                                    BTRCORELOG_INFO("Received new Appearance %hd", ui16Appearance);
                                 }
                                 else if (strcmp (pNameOfProperty, "Class") == 0)
                                 {
@@ -8121,7 +8121,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     dbus_message_iter_next(&lDBusMsgParse);
                                     dbus_message_iter_recurse(&lDBusMsgParse, &lDBusMsgPropertyValue);
                                     dbus_message_iter_get_basic(&lDBusMsgPropertyValue, &ui32Class);
-                                    BTRCORELOG_DEBUG("Received new Class %d", ui32Class);
+                                    BTRCORELOG_INFO("Received new Class %d", ui32Class);
                                 }
                                 /* Can listen on below events if required
                                 Name
@@ -9011,7 +9011,7 @@ btrCore_BTDBusConnectionFilterCb (
             dbus_message_iter_next(&lDBusMsgIter);
 
             if (dbus_message_iter_get_arg_type(&lDBusMsgIter) == DBUS_TYPE_ARRAY) {
-                BTRCORELOG_INFO ("InterfacesAdded : Interface %s\n", lpcDBusIface ? lpcDBusIface : NULL);
+                BTRCORELOG_DEBUG ("InterfacesAdded : Interface %s\n", lpcDBusIface ? lpcDBusIface : NULL);
 
 
                 dbus_message_iter_recurse(&lDBusMsgIter, &lDBusMsgIterDict);
@@ -9029,10 +9029,10 @@ btrCore_BTDBusConnectionFilterCb (
                         if (dbus_message_iter_get_arg_type(&lDBusMsgIterStrnArr) == DBUS_TYPE_ARRAY) {
                             if (lpcDBusIfaceInternal) {
                                 if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_ADAPTER_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_ADAPTER_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_ADAPTER_PATH);
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_DEVICE_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_DEVICE_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_DEVICE_PATH);
 
                                     if (lpcDBusIface) {
                                         i32OpRet = btrCore_BTGetDeviceInfo(apDBusConn, pstBTDeviceInfo, lpcDBusIface);
@@ -9057,13 +9057,13 @@ btrCore_BTDBusConnectionFilterCb (
                                     }
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_TRANSPORT_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_TRANSPORT_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_TRANSPORT_PATH);
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_CTRL_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_CTRL_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_CTRL_PATH);
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH);
 
                                     if (lpcDBusIface && pstlhBtIfce->fpcBTMediaPlayerPath) {
                                         if (pstlhBtIfce->fpcBTMediaPlayerPath(lpcDBusIface, pstlhBtIfce->pcBMediaPlayerPathUserData)) {
@@ -9072,7 +9072,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     }
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_ITEM_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_ITEM_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_MEDIA_ITEM_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
                                     unsigned int ui32DeviceIfceLen     = 0;
                                     enBTDeviceType  lenBTDevType       = enBTDevUnknown;
@@ -9255,7 +9255,7 @@ btrCore_BTDBusConnectionFilterCb (
                                 }
                                 /* Add Interfaces for GATT */
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_SERVICE_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_SERVICE_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_SERVICE_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
                                     unsigned int ui32DeviceIfceLen = 0;
                                     if(lpcDBusIface) {
@@ -9274,7 +9274,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     }
                                 }
                                 else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_GATT_CHAR_PATH)) {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_CHAR_PATH);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_CHAR_PATH);
                                     char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
                                     unsigned int ui32DeviceIfceLen = 0;
                                     if(lpcDBusIface) {
@@ -9312,7 +9312,7 @@ btrCore_BTDBusConnectionFilterCb (
                                     }
                                 }
                                 else {
-                                    BTRCORELOG_INFO ("InterfacesAdded : %s\n", lpcDBusIfaceInternal);
+                                    BTRCORELOG_DEBUG ("InterfacesAdded : %s\n", lpcDBusIfaceInternal);
                                 }
                             }
                         }
@@ -9324,7 +9324,7 @@ btrCore_BTDBusConnectionFilterCb (
         }
     }
     else if (dbus_message_is_signal(apDBusMsg, DBUS_INTERFACE_OBJECT_MANAGER, "InterfacesRemoved")) {
-        BTRCORELOG_WARN ("Device Lost!\n");
+        BTRCORELOG_DEBUG ("Device Lost!\n");
 
         DBusMessageIter lDBusMsgIterStr;
         DBusMessageIter lDBusMsgIter;
@@ -9335,7 +9335,7 @@ btrCore_BTDBusConnectionFilterCb (
         dbus_message_iter_next(&lDBusMsgIter);
 
         if (dbus_message_iter_get_arg_type(&lDBusMsgIter) == DBUS_TYPE_ARRAY) {
-            BTRCORELOG_INFO ("InterfacesRemoved : Interface %s\n", lpcDBusIface ? lpcDBusIface : NULL);
+            BTRCORELOG_DEBUG ("InterfacesRemoved : Interface %s\n", lpcDBusIface ? lpcDBusIface : NULL);
 
             dbus_message_iter_recurse(&lDBusMsgIter, &lDBusMsgIterStr);
 
@@ -9346,10 +9346,10 @@ btrCore_BTDBusConnectionFilterCb (
 
                 if (lpcDBusIfaceInternal) {
                     if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_ADAPTER_PATH)) {
-                        BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_ADAPTER_PATH);
+                        BTRCORELOG_DEBUG ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_ADAPTER_PATH);
                     }
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_DEVICE_PATH)) {
-                        BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_DEVICE_PATH);
+                        BTRCORELOG_DEBUG ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_DEVICE_PATH);
                         
                         if (lpcDBusIface) {
                             enBTDeviceType  lenBTDevType = enBTDevUnknown;
@@ -9375,10 +9375,10 @@ btrCore_BTDBusConnectionFilterCb (
                         strncpy(pstlhBtIfce->pcMediaCurrState, "none", BT_MAX_STR_LEN - 1); 
                     }
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_CTRL_PATH)) {
-                        BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_MEDIA_CTRL_PATH);
+                        BTRCORELOG_DEBUG ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_MEDIA_CTRL_PATH);
                     }
                     else if (!strcmp(lpcDBusIfaceInternal, BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH)) {
-                        BTRCORELOG_INFO ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH);
+                        BTRCORELOG_DEBUG ("InterfacesRemoved : %s\n", BT_DBUS_BLUEZ_MEDIA_PLAYER_PATH);
 
                         if (lpcDBusIface && pstlhBtIfce->fpcBTMediaPlayerPath) {
                             //if (pstlhBtIfce->fpcBTMediaPlayerPath(lpcDBusIface, pstlhBtIfce->pcBMediaPlayerPathUserData)) {
@@ -9484,7 +9484,7 @@ btrCore_BTDBusConnectionFilterCb (
                         }
                     }
                     else {
-                        BTRCORELOG_INFO ("InterfacesRemoved : %s\n", lpcDBusIfaceInternal);
+                        BTRCORELOG_DEBUG ("InterfacesRemoved : %s\n", lpcDBusIfaceInternal);
                     }
                 }
 

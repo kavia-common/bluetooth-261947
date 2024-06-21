@@ -3203,7 +3203,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
             default:
                 break;
             }
-            BTRCORELOG_DEBUG ("AV Media Transport State : %d\n", pstlhBTRCoreAVM->eAVMTState);
+            BTRCORELOG_INFO ("AV Media Transport State : %d\n", pstlhBTRCoreAVM->eAVMTState);
             break;
 
         case enBTMedTPropVol:
@@ -3212,7 +3212,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
             mediaStatus.m_mediaPlayerTransportVolume    = apstBtMediaStUpdate->m_mediaTransportVolume;
             pstlhBTRCoreAVM->ui8AVMediaTransportVolume  = apstBtMediaStUpdate->m_mediaTransportVolume;
             pstlhBTRCoreAVM->bAVMediaTrVolAvrcp         = TRUE;
-            BTRCORELOG_DEBUG ("AV Media Transport Volume : %d%%\n", pstlhBTRCoreAVM->ui8AVMediaTransportVolume);
+            BTRCORELOG_INFO ("AV Media Transport Volume : %d%%\n", pstlhBTRCoreAVM->ui8AVMediaTransportVolume);
             postEvent = TRUE;
             break;
         case enBTMedTPropDelay:
@@ -3326,7 +3326,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
             else {
                 pstlhBTRCoreAVM->bAVMediaPlayerConnected    = apstBtMediaStUpdate->m_mediaPlayerConnected;
                 pstlhBTRCoreAVM->pcAVMediaControlPath       = strndup(apcBtDevAddr, BTRCORE_MAX_STR_LEN - 1);
-                BTRCORELOG_DEBUG ("Device Type : %d Control Path : %s\n", aeBtDeviceType, pstlhBTRCoreAVM->pcAVMediaControlPath);
+                BTRCORELOG_INFO ("Device Type : %d Control Path : %s\n", aeBtDeviceType, pstlhBTRCoreAVM->pcAVMediaControlPath);
             }
 
             BTRCORELOG_DEBUG ("AV Media Player Connected : %s - %d\n", apcBtDevAddr, apstBtMediaStUpdate->m_mediaPlayerConnected); 
@@ -3372,7 +3372,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
                 default:
                     lstAVMediaPlayer->eAVMediaPlayerType = eBTRCoreAVMPTypUnknown;
                 }
-                BTRCORELOG_DEBUG ("AV Media Player Type : %d\n", lstAVMediaPlayer->eAVMediaPlayerType);
+                BTRCORELOG_INFO ("AV Media Player Type : %d\n", lstAVMediaPlayer->eAVMediaPlayerType);
                 break;
 
             case enBTMedPlayerPropSubtype:
@@ -3386,7 +3386,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
                 default:
                     lstAVMediaPlayer->eAVMediaPlayerSubtype = eBTRCoreAVMPSbTypUnknown;
                 }
-                BTRCORELOG_DEBUG ("AV Media Player Subtype : %d\n", lstAVMediaPlayer->eAVMediaPlayerSubtype);
+                BTRCORELOG_INFO ("AV Media Player Subtype : %d\n", lstAVMediaPlayer->eAVMediaPlayerSubtype);
                 break;
 
             case enBTMedPlayerPropTrack:
@@ -3562,7 +3562,7 @@ btrCore_AVMedia_MediaStatusUpdateCb (
                     strncpy (mediaStatus.m_mediaElementInfo.m_mediaElementName, pstlhBTRCoreAVM->pstAVMediaPlayList->pcAVMediaItemName, BTRCORE_MAX_STR_LEN -1);
                     mediaStatus.m_mediaElementInfo.ui32AVMediaElementId = pstlhBTRCoreAVM->pstAVMediaPlayList->ui32AVMediaItemId;
                     mediaStatus.m_mediaElementInfo.bIsPlayable       = 0;
-                    BTRCORELOG_DEBUG ("AV Media Player PlayList %p:%s [ID: %llu]\n", pstlhBTRCoreAVM->pstAVMediaPlayList
+                    BTRCORELOG_INFO ("AV Media Player PlayList %p:%s [ID: %llu]\n", pstlhBTRCoreAVM->pstAVMediaPlayList
                                                                                    , pstlhBTRCoreAVM->pstAVMediaPlayList->pcAVMediaItemName
                                                                                    , pstlhBTRCoreAVM->pstAVMediaPlayList->ui32AVMediaItemId);
                     //postEvent = TRUE;

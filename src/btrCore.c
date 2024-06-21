@@ -541,27 +541,27 @@ btrCore_MapClassIDtoDevClass (
             BTRCORELOG_TRACE ("ui32DevClassID = 0x%x\n", ui32DevClassID);
 
             if (ui32DevClassID == enBTRCore_DC_HID_Keyboard) {
-                BTRCORELOG_INFO ("Its a enBTRCore_DC_HID_Keyboard\n");
+                BTRCORELOG_DEBUG ("Its a enBTRCore_DC_HID_Keyboard\n");
                 rc = enBTRCore_DC_HID_Keyboard;
             }
             else if (ui32DevClassID == enBTRCore_DC_HID_Mouse) {
-                BTRCORELOG_INFO ("Its a enBTRCore_DC_HID_Mouse\n");
+                BTRCORELOG_DEBUG ("Its a enBTRCore_DC_HID_Mouse\n");
                 rc = enBTRCore_DC_HID_Mouse;
             }
             else if (ui32DevClassID == enBTRCore_DC_HID_MouseKeyBoard) {
-                BTRCORELOG_INFO ("Its a enBTRCore_DC_HID_MouseKeyBoard\n");
+                BTRCORELOG_DEBUG ("Its a enBTRCore_DC_HID_MouseKeyBoard\n");
                 rc = enBTRCore_DC_HID_MouseKeyBoard;
             }
             else if (ui32DevClassID == enBTRCore_DC_HID_AudioRemote) {
-                BTRCORELOG_INFO ("Its a enBTRCore_DC_HID_AudioRemote\n");
+                BTRCORELOG_DEBUG ("Its a enBTRCore_DC_HID_AudioRemote\n");
                 rc = enBTRCore_DC_HID_AudioRemote;
             }
             else if (ui32DevClassID == enBTRCore_DC_HID_Joystick) {
-                BTRCORELOG_INFO ("Its a enBTRCore_DC_HID_Joystick\n");
+                BTRCORELOG_DEBUG ("Its a enBTRCore_DC_HID_Joystick\n");
                 rc = enBTRCore_DC_HID_Joystick;
             }
             else if (ui32DevClassID == enBTRCore_DC_HID_GamePad) {
-                BTRCORELOG_INFO ("Its a enBTRCore_DC_HID_GamePad\n");
+                BTRCORELOG_DEBUG ("Its a enBTRCore_DC_HID_GamePad\n");
                 rc = enBTRCore_DC_HID_GamePad;
             }
         }
@@ -804,7 +804,7 @@ btrCore_AddDeviceToScannedDevicesArr (
     //TODO: this should be removed after these tickets are fixed: DEXP-234 and DEXP-575
     if (btrCore_IsDeviceRdkRcu (apstBTDeviceInfo->pcAddress, apstBTDeviceInfo->ui16Appearance))
     {
-        BTRCORELOG_DEBUG("Skipping detected RCU: %s (%s)", lstFoundDevice.pcDeviceName, apstBTDeviceInfo->pcAddress);
+        BTRCORELOG_INFO("Skipping detected RCU: %s (%s)", lstFoundDevice.pcDeviceName, apstBTDeviceInfo->pcAddress);
         return -1;
     }
 
@@ -922,8 +922,8 @@ btrCore_AddDeviceToScannedDevicesArr (
 
     for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
         if (((lstFoundDevice.tDeviceId == apsthBTRCore->stScannedDevicesArr[i].tDeviceId) && (lstFoundDevice.ui32DevClassBtSpec == apsthBTRCore->stScannedDevicesArr[i].ui32DevClassBtSpec) ) || (apsthBTRCore->stScannedDevicesArr[i].bFound == FALSE)) {
-            BTRCORELOG_DEBUG ("Unique DevID = %lld\n",      lstFoundDevice.tDeviceId);
-            BTRCORELOG_DEBUG ("Adding %s at location %d\n", lstFoundDevice.pcDeviceAddress, i);
+            BTRCORELOG_INFO ("Unique DevID = %lld\n",      lstFoundDevice.tDeviceId);
+            BTRCORELOG_INFO ("Adding %s at location %d\n", lstFoundDevice.pcDeviceAddress, i);
 
             lstFoundDevice.bFound   = TRUE;     //mark the record as found
 
@@ -949,7 +949,7 @@ btrCore_AddDeviceToScannedDevicesArr (
         return i;
     }
 
-    BTRCORELOG_DEBUG ("Skipped %s DevID = %lld\n", lstFoundDevice.pcDeviceAddress, lstFoundDevice.tDeviceId);
+    BTRCORELOG_INFO ("Skipped %s DevID = %lld\n", lstFoundDevice.pcDeviceAddress, lstFoundDevice.tDeviceId);
     return -1;
 }
 
@@ -1016,7 +1016,7 @@ btrCore_AddDeviceToKnownDevicesArr (
     }
 
     if (i32KnownDevIdx != -1) {
-        BTRCORELOG_DEBUG ("Already Present in stKnownDevicesArr - DevID = %lld\n", ltDeviceId);
+        BTRCORELOG_INFO ("Already Present in stKnownDevicesArr - DevID = %lld\n", ltDeviceId);
         return i32KnownDevIdx;
     }
 
@@ -1033,7 +1033,7 @@ btrCore_AddDeviceToKnownDevicesArr (
     }
 
     if (i32ScannedDevIdx == -1) {
-        BTRCORELOG_DEBUG ("Not Present in stScannedDevicesArr - DevID = %lld\n", ltDeviceId);
+        BTRCORELOG_INFO ("Not Present in stScannedDevicesArr - DevID = %lld\n", ltDeviceId);
         return i32ScannedDevIdx;
     }
 
@@ -1268,7 +1268,7 @@ btrCore_PopulateListOfPairedDevices (
                 //make sure if a modalias is avaliable it is populated in the list
                 if (knownDevicesArr[j_idx].ui32ModaliasVendorId == 0 && pstBTPairedDeviceInfo->deviceInfo[i_idx].pcModalias[0] != '\0')
                 {
-                    BTRCORELOG_DEBUG("Modalias found from bluez, but not in known devices, populating\n");
+                    BTRCORELOG_INFO("Modalias found from bluez, but not in known devices, populating\n");
                     btrCore_PopulateModaliasValues(pstBTPairedDeviceInfo->deviceInfo[i_idx].pcModalias, &knownDevicesArr[j_idx].ui32ModaliasVendorId, &knownDevicesArr[j_idx].ui32ModaliasProductId, &knownDevicesArr[j_idx].ui32ModaliasDeviceId);
                 }
                 i_idx++;    
@@ -1374,7 +1374,7 @@ btrCore_GetDeviceInfo (
     unsigned int            ui32LoopIdx             = 0;
 
     if (!apsthBTRCore->numOfPairedDevices) {
-        BTRCORELOG_DEBUG ("Possibly the list is not populated; like booted and connecting\n");
+        BTRCORELOG_INFO ("Possibly the list is not populated; like booted and connecting\n");
         btrCore_PopulateListOfPairedDevices(apsthBTRCore, apsthBTRCore->curAdapterPath);    /* Keep the list upto date */
     }
 
@@ -1542,7 +1542,7 @@ btrCore_GetDeviceInfoKnown (
     unsigned int            ui32LoopIdx             = 0;
 
     if (!apsthBTRCore->numOfPairedDevices) {
-        BTRCORELOG_DEBUG ("Possibly the list is not populated; like booted and connecting\n");
+        BTRCORELOG_INFO ("Possibly the list is not populated; like booted and connecting\n");
         btrCore_PopulateListOfPairedDevices(apsthBTRCore, apsthBTRCore->curAdapterPath); /* Keep the list upto date */
     }
 
@@ -1744,7 +1744,7 @@ btrCore_BTParseDeviceState (
     enBTRCoreDeviceState rc = enBTRCoreDevStInitialized;
 
     if ((pcStateValue) && (pcStateValue[0] != '\0')) {
-        BTRCORELOG_DEBUG ("Current State of this connection is @@%s@@\n", pcStateValue);
+        BTRCORELOG_INFO ("Current State of this connection is @@%s@@\n", pcStateValue);
 
         if (!strcasecmp("unpaired", pcStateValue)) {
             rc = enBTRCoreDevStUnpaired;
@@ -1938,7 +1938,7 @@ btrCore_updateBatteryLevelsForConnectedDevices (
     BOOLEAN * bLowBatteryDeviceFound
 )
 {
-    unsigned char batteryLevel, i;
+    unsigned char batteryLevel, i, prevBatteryLevel;
     enBTRCoreRet enBTRCoreRetVal;
     if (!apsthBTRCore || !ui8NumberDevicesAvailable ||  !bLowBatteryDeviceFound)
     {
@@ -1957,9 +1957,17 @@ btrCore_updateBatteryLevelsForConnectedDevices (
                 if (enBTRCoreRetVal == enBTRCoreSuccess)
                 {
                     g_mutex_lock(&apsthBTRCore->batteryLevelMutex);
+                    prevBatteryLevel = apsthBTRCore->stKnownDevicesArr[i].ui8batteryLevel;
                     apsthBTRCore->stKnownDevicesArr[i].ui8batteryLevel = batteryLevel;
                     g_mutex_unlock(&apsthBTRCore->batteryLevelMutex);
-                    BTRCORELOG_INFO("updating battery level for device %lld to %d\n", apsthBTRCore->stKnownDevicesArr[i].tDeviceId, batteryLevel);
+                    if (prevBatteryLevel != apsthBTRCore->stKnownDevicesArr[i].ui8batteryLevel)
+                    {
+                        BTRCORELOG_INFO("updating battery level for device mac,level: %s,%d\n", apsthBTRCore->stKnownDevicesArr[i].pcDeviceAddress, batteryLevel);
+                    }
+                    else
+                    {
+                        BTRCORELOG_TRACE("Battery level for %lld is %d\n", apsthBTRCore->stKnownDevicesArr[i].tDeviceId, batteryLevel);
+                    }
                     if (batteryLevel <= BTRCORE_LOW_BATTERY_THRESHOLD)
                     {
                         *bLowBatteryDeviceFound = TRUE;
@@ -2012,7 +2020,7 @@ btrCore_RunTask (
     }
 
 
-    BTRCORELOG_DEBUG ("%s \n", "RunTask Started");
+    BTRCORELOG_INFO ("%s \n", "RunTask Started");
 
     do {
 
@@ -2025,7 +2033,7 @@ btrCore_RunTask (
                 lpvRunTskInData= lpstRunTaskGAqData->pvBTRCoreTskInData;
                 g_free(lpstRunTaskGAqData);
                 lpstRunTaskGAqData = NULL;
-                BTRCORELOG_INFO ("g_async_queue_timeout_pop %d %d %p\n", lenRunTskOpCur, lenRunTskPTCur, lpvRunTskInData);
+                BTRCORELOG_DEBUG ("g_async_queue_timeout_pop %d %d %p\n", lenRunTskOpCur, lenRunTskPTCur, lpvRunTskInData);
             }
         }
 
@@ -2054,7 +2062,7 @@ btrCore_RunTask (
                 break;
             }
             case enBTRCoreTaskOpProcess: {
-                BTRCORELOG_INFO ("enBTRCoreTaskOpProcess\n");
+                BTRCORELOG_DEBUG ("enBTRCoreTaskOpProcess\n");
 
                 break;
             }
@@ -2121,7 +2129,7 @@ btrCore_RunTask (
 
     } while (lbRunTaskExit == FALSE);
 
-    BTRCORELOG_DEBUG ("RunTask Exiting\n");
+    BTRCORELOG_INFO ("RunTask Exiting\n");
 
 
     return (gpointer)penExitStatusRunTask;
@@ -2174,7 +2182,7 @@ btrCore_OutTask (
                 lpstOutTskInData= lpstOutTaskGAqData->pvBTRCoreTskInData;
                 g_free(lpstOutTaskGAqData);
                 lpstOutTaskGAqData = NULL;
-                BTRCORELOG_INFO ("g_async_queue_timeout_pop %d %d %p\n", lenOutTskOpCur, lenOutTskPTCur, lpstOutTskInData);
+                BTRCORELOG_DEBUG ("g_async_queue_timeout_pop %d %d %p\n", lenOutTskOpCur, lenOutTskPTCur, lpstOutTskInData);
             }
         }
 
@@ -2185,7 +2193,7 @@ btrCore_OutTask (
 
             switch (lenOutTskOpCur) {
             case enBTRCoreTaskOpStart: {
-                BTRCORELOG_INFO ("enBTRCoreTaskOpStart\n");
+                BTRCORELOG_DEBUG ("enBTRCoreTaskOpStart\n");
                 if ((lenBTRCoreRet = btrCore_OutTaskAddOp(pstlhBTRCore->pGAQueueOutTask, enBTRCoreTaskOpIdle, enBTRCoreTaskPTUnknown, NULL)) != enBTRCoreSuccess) {
                     BTRCORELOG_ERROR("Failure btrCore_OutTaskAddOp enBTRCoreTaskOpProcess enBTRCoreTaskPTUnknown = %d\n", lenBTRCoreRet);
                 }
@@ -2198,7 +2206,7 @@ btrCore_OutTask (
                 break;
             }
             case enBTRCoreTaskOpIdle: {
-                BTRCORELOG_INFO ("enBTRCoreTaskOpIdle\n");
+                BTRCORELOG_DEBUG ("enBTRCoreTaskOpIdle\n");
                 
                 break;
             }
@@ -2256,7 +2264,7 @@ btrCore_OutTask (
                         int                 i32ScannedDevIdx = -1;
 
                         if ((i32ScannedDevIdx = btrCore_AddDeviceToScannedDevicesArr(pstlhBTRCore, lpstBTDeviceInfo, &lstFoundDevice)) != -1) {
-                            BTRCORELOG_DEBUG ("btrCore_AddDeviceToScannedDevicesArr - Success Index = %d\n", i32ScannedDevIdx);
+                            BTRCORELOG_INFO ("btrCore_AddDeviceToScannedDevicesArr - Success Index = %d\n", i32ScannedDevIdx);
 
                             pstlhBTRCore->stDiscoveryCbInfo.type = enBTRCoreOpTypeDevice;
                             MEMCPY_S(&pstlhBTRCore->stDiscoveryCbInfo.device,sizeof(pstlhBTRCore->stDiscoveryCbInfo.device), &lstFoundDevice, sizeof(stBTRCoreBTDevice));
@@ -2621,7 +2629,7 @@ btrCore_OutTask (
 
                                 char lpcBtVersion[BTRCORE_STR_LEN] = {'\0'};
                                 if (enBTRCoreSuccess == BTRCore_GetVersionInfo(pstlhBTRCore, lpcBtVersion)) {
-                                    BTRCORELOG_INFO("Bluez Version - %s \n",lpcBtVersion);
+                                    BTRCORELOG_DEBUG("Bluez Version - %s \n",lpcBtVersion);
                                 }
                                 if (i32KnownDevIdx != -1 && pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState == enBTRCoreDevStConnected && leBTDevState == enBTRCoreDevStPaired)
                                 {
@@ -2672,7 +2680,7 @@ btrCore_OutTask (
                                                 pstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState = pstlhBTRCore->stScannedDevStInfoArr[i32ScannedDevIdx].eDeviceCurrState;
                                             }
 
-                                            BTRCORELOG_DEBUG ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d\n", i32KnownDevIdx);
+                                            BTRCORELOG_INFO ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d\n", i32KnownDevIdx);
                                         }
 
                                         //TODO: Really really dont like this - Live with it for now
@@ -2865,7 +2873,7 @@ btrCore_OutTask (
 
     } while (lbOutTaskExit == FALSE);
 
-    BTRCORELOG_DEBUG ("OutTask Exiting\n");
+    BTRCORELOG_INFO ("OutTask Exiting\n");
 
 
     *penExitStatusOutTask = enBTRCoreSuccess;
@@ -2881,7 +2889,7 @@ btrCore_BatteryLevelThread (
     BOOLEAN bLowBatteryDeviceFound = FALSE;
     int64_t i64EndWaitTime;
     uint8_t ui8RetriesForNewThread = BATTERY_LEVEL_RETRY_ATTEMPTS;
-    BTRCORELOG_DEBUG("Battery thread started");
+    BTRCORELOG_INFO("Battery thread started");
     while (ui8NumberDevicesAvailable != 0)
     {
         BTRCORELOG_TRACE("Battery thread woken");
@@ -2896,7 +2904,7 @@ btrCore_BatteryLevelThread (
         sleep(1); //sleep for 1 second to ensure connection parameters completely
         if( btrCore_updateBatteryLevelsForConnectedDevices(lpstlhBTRCore, &ui8NumberDevicesAvailable, &bLowBatteryDeviceFound) == enBTRCoreSuccess)
         {
-            BTRCORELOG_INFO("Battery levels successfully updated\n");
+            BTRCORELOG_DEBUG("Battery levels successfully updated\n");
             lpstlhBTRCore->batteryLevelRefreshInterval = (bLowBatteryDeviceFound) ? BTRCORE_LOW_BATTERY_REFRESH_INTERVAL : BTRCORE_BATTERY_REFRESH_INTERVAL;
             if (!ui8NumberDevicesAvailable)
             {
@@ -3278,7 +3286,7 @@ BTRCore_DeInit (
     lenBTRCoreRet = ((lenExitStatusRunTask == enBTRCoreSuccess) &&
                      (lenExitStatusOutTask == enBTRCoreSuccess) &&
                      (lenBTRCoreRet == enBTRCoreSuccess)) ? enBTRCoreSuccess : enBTRCoreFailure;
-    BTRCORELOG_DEBUG ("Exit Status = %d\n", lenBTRCoreRet);
+    BTRCORELOG_INFO ("Exit Status = %d\n", lenBTRCoreRet);
 
 
     return lenBTRCoreRet;
@@ -3883,7 +3891,7 @@ BTRCore_GetVersionInfo (
         ERR_CHK(safec_rc);
         safec_rc = strncat_s(apcBtVersion, BTRCORE_STR_LEN-1, lBtVersion, strlen(lBtVersion));
         ERR_CHK(safec_rc);
-        BTRCORELOG_INFO ("Ifce: %s Version: %s", lBtIfceName, lBtVersion);
+        BTRCORELOG_DEBUG ("Ifce: %s Version: %s", lBtIfceName, lBtVersion);
         BTRCORELOG_INFO ("Out:  %s\n", apcBtVersion);
         return enBTRCoreSuccess;
     }
@@ -4453,7 +4461,7 @@ BTRCore_IsDeviceConnectable (
     }
 
     if (!pstlhBTRCore->numOfPairedDevices) {
-        BTRCORELOG_ERROR ("There is no device paried for this adapter\n");
+        BTRCORELOG_ERROR ("There is no device paired for this adapter\n");
         return enBTRCoreFailure;
     }
 
@@ -4730,7 +4738,7 @@ BTRCore_GetDeviceDisconnected (
         lenBTRCoreRet = enBTRCoreFailure;
     }
 
-    BTRCORELOG_DEBUG ("Ret - %d : CurrState - %d\n", lenBTRCoreRet, lpstBTRCoreDevStateInfo->eDeviceCurrState);
+    BTRCORELOG_INFO ("Ret - %d : CurrState - %d\n", lenBTRCoreRet, lpstBTRCoreDevStateInfo->eDeviceCurrState);
     return lenBTRCoreRet;
 }
 
@@ -4819,11 +4827,15 @@ enBTRCoreRet BTRCore_newBatteryLevelDevice (tBTRCoreHandle hBTRCore)
         {
             BTRCORELOG_DEBUG("Battery thread created successfully\n");
         }
+        else
+        {
+            BTRCORELOG_ERROR("Battery thread creation failed\n");
+        }
         return enBTRCoreSuccess;
     }
     else
     {
-        BTRCORELOG_DEBUG("Signalling battery level thread to refresh battery level\n");
+        BTRCORELOG_INFO("Signalling battery level thread to refresh battery level\n");
         g_mutex_lock(&lpstlhBTRCore->batteryLevelMutex);
         g_cond_signal(&lpstlhBTRCore->batteryLevelCond); // wake battery level thread to refresh battery levels
         g_mutex_unlock(&lpstlhBTRCore->batteryLevelMutex);
@@ -6524,7 +6536,7 @@ btrCore_BTAdapterStatusUpdateCb (
     memset(&lstAdapterInfo, 0, sizeof(stBTRCoreAdapter));
     lstAdapterInfo.adapter_number = atoi(apstBTAdapterInfo->pcPath + pathlen-1);
 
-    BTRCORELOG_DEBUG ("adapter number = %d, path = %s, discovering = %d\n",
+    BTRCORELOG_INFO ("adapter number = %d, path = %s, discovering = %d\n",
             lstAdapterInfo.adapter_number, apstBTAdapterInfo->pcPath, apstBTAdapterInfo->bDiscovering);
 
     switch (aeBtAdapterProp) {
@@ -6575,7 +6587,7 @@ btrCore_BTDeviceStatusUpdateCb (
     enBTRCoreRet         lenBTRCoreRet      = enBTRCoreFailure;
     enBTRCoreDeviceType  lenBTRCoreDevType  = enBTRCoreUnknown;
 
-    BTRCORELOG_INFO ("enBTDeviceType = %d enBTDeviceState = %d apstBTDeviceInfo = %p\n", aeBtDeviceType, aeBtDeviceState, apstBTDeviceInfo);
+    BTRCORELOG_DEBUG ("enBTDeviceType = %d enBTDeviceState = %d apstBTDeviceInfo = %p\n", aeBtDeviceType, aeBtDeviceState, apstBTDeviceInfo);
 
     if (apstBTDeviceInfo) {
         lenBTRCoreDevType = btrCore_MapClassIDToDevType(apstBTDeviceInfo->ui32Class, aeBtDeviceType);
@@ -6816,7 +6828,7 @@ btrCore_BTDeviceConnectionIntimationCb (
                 //TODO: Even before we loop, check if we are already connected and playing Audio-Out 
                 for (i32LoopIdx = 0; i32LoopIdx < lpstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
                     if (lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId == lpstlhBTRCore->stConnCbInfo.stFoundDevice.tDeviceId) {
-                        BTRCORELOG_DEBUG("ACCEPT INCOMING INTIMATION stKnownDevice : %s", lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].pcDeviceName);
+                        BTRCORELOG_INFO("ACCEPT INCOMING INTIMATION stKnownDevice : %s", lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].pcDeviceName);
                         i32DevConnIntimRet = 1;
                     }
                 }
@@ -6863,7 +6875,7 @@ btrCore_BTDeviceAuthenticationCb (
         int                 i32KnownDevIdx   = -1;
 
         if ((i32ScannedDevIdx = btrCore_AddDeviceToScannedDevicesArr(lpstlhBTRCore, apstBTDeviceInfo, &lstFoundDevice)) != -1) {
-           BTRCORELOG_DEBUG ("btrCore_AddDeviceToScannedDevicesArr - Success Index = %d\n", i32ScannedDevIdx);
+           BTRCORELOG_INFO ("btrCore_AddDeviceToScannedDevicesArr - Success Index = %d\n", i32ScannedDevIdx);
         }
 
         BTRCORELOG_DEBUG("btrCore_BTDeviceAuthenticationCb\n");
@@ -6875,7 +6887,7 @@ btrCore_BTDeviceAuthenticationCb (
             MEMCPY_S(&lpstlhBTRCore->stConnCbInfo.stKnownDevice,sizeof(lpstlhBTRCore->stConnCbInfo.stKnownDevice), &lpstlhBTRCore->stKnownDevicesArr[i32KnownDevIdx], sizeof(stBTRCoreBTDevice));
             lpstlhBTRCore->stConnCbInfo.eDevicePrevState = lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDevicePrevState;
             lpstlhBTRCore->stConnCbInfo.eDeviceCurrState = lpstlhBTRCore->stKnownDevStInfoArr[i32KnownDevIdx].eDeviceCurrState;
-            BTRCORELOG_DEBUG ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d Unique DevID = %lld\n", i32KnownDevIdx, lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId);
+            BTRCORELOG_INFO ("btrCore_AddDeviceToKnownDevicesArr - Success Index = %d Unique DevID = %lld\n", i32KnownDevIdx, lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId);
         }
 
         if (lpstlhBTRCore->fpcBBTRCoreConnAuth) {
@@ -6912,7 +6924,7 @@ btrCore_BTDeviceAuthenticationCb (
                 //TODO: Even before we loop, check if we are already connected and playing Audio-Out 
                 for (i32LoopIdx = 0; i32LoopIdx < lpstlhBTRCore->numOfPairedDevices; i32LoopIdx++) {
                     if (lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].tDeviceId == lpstlhBTRCore->stConnCbInfo.stKnownDevice.tDeviceId) {
-                        BTRCORELOG_DEBUG("ACCEPTED INCOMING CONNECT stKnownDevice : %s\n", lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].pcDeviceName);
+                        BTRCORELOG_INFO("ACCEPTED INCOMING CONNECT stKnownDevice : %s\n", lpstlhBTRCore->stKnownDevicesArr[i32LoopIdx].pcDeviceName);
                         if ((lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDevicePrevState != enBTRCoreDevStPlaying) &&
                             (lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDeviceCurrState != enBTRCoreDevStConnected)) {
                             lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDevicePrevState = lpstlhBTRCore->stKnownDevStInfoArr[i32LoopIdx].eDeviceCurrState;

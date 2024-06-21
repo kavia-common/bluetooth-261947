@@ -343,7 +343,7 @@ btrCore_BTMapDevClasstoDevType (
             lenBtDevType = enBTDevHID;
             break;
         default:
-            BTRCORELOG_DEBUG ("Its a enBTDevUnknown\n");                   
+            BTRCORELOG_INFO ("Its a enBTDevUnknown\n");                   
             lenBtDevType = enBTDevUnknown;
             break;
         }
@@ -892,7 +892,7 @@ btrCore_BTParseDevice (
     BTRCORELOG_INFO ("bConnected        = %d\n", apstBTDeviceInfo->bConnected);
 
     apstBTDeviceInfo->ui16Appearance = bluez_device1_get_appearance(dev_proxy);
-    BTRCORELOG_DEBUG ("ui16Appearance    = %d\n", apstBTDeviceInfo->ui16Appearance);
+    BTRCORELOG_INFO ("ui16Appearance    = %d\n", apstBTDeviceInfo->ui16Appearance);
 
     apstBTDeviceInfo->i16TxPower = bluez_device1_get_tx_power(dev_proxy);
     BTRCORELOG_DEBUG ("i16TxPower        = %d\n", apstBTDeviceInfo->i16TxPower);
@@ -1634,7 +1634,7 @@ BtrCore_BTGetIfceNameVersion (
     memcpy(apBtOutVersion, lcpVersion, strlen(lcpVersion) + 1);
     memcpy(pstlhBtIfce->pcBTVersion, lcpVersion, strlen(lcpVersion));
 
-    BTRCORELOG_WARN ("Bluez Version - %s\n", apBtOutVersion);
+    BTRCORELOG_DEBUG ("Bluez Version - %s\n", apBtOutVersion);
 
     return 0;
 }
@@ -4479,17 +4479,17 @@ btrCore_bluezSignalDeviceChangedCb (
         if (strcmp (g_param_spec_get_name(spec),"paired") == 0) {
             bPairingEvent = 1;
             bPaired = bluez_device1_get_paired(proxy);
-            BTRCORELOG_DEBUG ("bPaired = %d\n", bPaired);
+            BTRCORELOG_INFO ("bPaired = %d\n", bPaired);
         }
         else if (strcmp (g_param_spec_get_name(spec), "connected") == 0) {
             bConnectEvent = 1;
             bConnected = bluez_device1_get_connected(proxy);
-            BTRCORELOG_DEBUG ("bConnected = %d\n", bConnected);
+            BTRCORELOG_INFO ("bConnected = %d\n", bConnected);
         }
         else if (strcmp (g_param_spec_get_name(spec), "services-resolved") == 0) {
             bSrvResolvedEvent = 1;
             bSrvResolved = bluez_device1_get_services_resolved(proxy);
-            BTRCORELOG_DEBUG ("bServicesResolved = %d\n", bSrvResolved);
+            BTRCORELOG_INFO ("bServicesResolved = %d\n", bSrvResolved);
         }
         else if (strcmp (g_param_spec_get_name(spec), "RSSI") == 0) {
             pstBTDeviceInfo->i32RSSI = i16RSSI;
@@ -5202,13 +5202,13 @@ btrCore_BTGattCharPropertyChangedCb (
 
     if (spec != NULL) {
         if (strcmp (g_param_spec_get_name(spec),"notifying") == 0) {
-            BTRCORELOG_DEBUG ("Notifying = %d\n",bluez_gatt_characteristic1_get_notifying(proxy));
+            BTRCORELOG_INFO ("Notifying = %d\n",bluez_gatt_characteristic1_get_notifying(proxy));
         }
         else if (strcmp(g_param_spec_get_name(spec),"value") == 0) {
             lOutObjects = bluez_gatt_characteristic1_get_value(proxy);
             if(lOutObjects != NULL) {
                 array = g_variant_get_fixed_array (lOutObjects,&n_elements,sizeof(guint8));
-                BTRCORELOG_DEBUG("Value = 0x");
+                BTRCORELOG_INFO("Value = 0x");
                 for (i=0; i<n_elements ;i++)
                     g_print("%02x",array[i]);
                 g_print("\n");

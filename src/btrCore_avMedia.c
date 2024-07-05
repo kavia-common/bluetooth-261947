@@ -1788,7 +1788,7 @@ BTRCore_AVMedia_MediaControl (
     else if (aenBTRCoreAVMediaFlow == eBTRCoreAVMediaFlowOut) {
         if (((pstlhBTRCoreAVM->bAVMediaTrVolAvrcp == TRUE) || (pstlhBTRCoreAVM->bAVMediaPlayerConnected == TRUE)) && (pstlhBTRCoreAVM->pcAVMediaTransportPathOut != NULL)) {
             BTRCORELOG_INFO("Performing AV MediaCtrl operation Volume - %d\n",pstlhBTRCoreAVM->ui8AVMediaTransportVolume);
-            if ((pcDeviceName != NULL) && (!strncmp("Philips TAB7305",pcDeviceName,strlen("Philips TAB7305"))) && (aenBTMediaControl == enBTMediaCtrlVolumeUp || aenBTMediaControl == enBTMediaCtrlVolumeDown)) {
+            if ((pcDeviceName != NULL) && ((!strncmp("Philips TAB7305",pcDeviceName,strlen("Philips TAB7305"))) || (!strncmp("DHT-S216",pcDeviceName,strlen("DHT-S216")))) && (aenBTMediaControl == enBTMediaCtrlVolumeUp || aenBTMediaControl == enBTMediaCtrlVolumeDown)) {
                 BTRCORELOG_INFO("Volume change for philips device \n");
                 lBtAVMediaRet = BtrCore_BTDevMediaControlVolume(pstlhBTRCoreAVM->btIfceHdl, apBtDevAddr, aenBTMediaControl);
             } else {

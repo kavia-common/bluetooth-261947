@@ -840,7 +840,7 @@ btrCore_BTParseAdapter (
     BTRCORELOG_DEBUG ("pcModalias              = %s\n", apstBTAdapterInfo->pcModalias);
 
     uuid = bluez_adapter1_dup_uuids(adap_proxy);
-    while (uuid[count] != NULL) {
+    while (uuid && (uuid[count] != NULL)) {
         strncpy(apstBTAdapterInfo->ppcUUIDs[count],uuid[count],BT_MAX_UUID_STR_LEN-1);
         BTRCORELOG_DEBUG ("UUID value is %s\n", apstBTAdapterInfo->ppcUUIDs[count]);
         count++;
@@ -928,7 +928,7 @@ btrCore_BTParseDevice (
 #endif
 
     uuid = bluez_device1_dup_uuids(dev_proxy);
-    while (uuid[count] != NULL) {
+    while (uuid && (uuid[count] != NULL)) {
         strncpy(apstBTDeviceInfo->aUUIDs[count],uuid[count],BT_MAX_UUID_STR_LEN-1);
         BTRCORELOG_DEBUG("UUID value is %s\n", apstBTDeviceInfo->aUUIDs[count]);
         count++;

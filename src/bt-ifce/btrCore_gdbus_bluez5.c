@@ -190,9 +190,11 @@ typedef struct _stBtIfceHdl {
 
 
 /* Static Function Prototypes */
+#ifdef GATT_CLIENT
 static void btrCore_BTGattCharPropertyChangedCb(BluezGattCharacteristic1 *proxy,GParamSpec *spec,gpointer userdata);
 static void btrCore_BTGattSerPropertyChangedCb(BluezGattService1 *proxy,GParamSpec *spec,gpointer userdata);
 static void btrCore_BTGattDesPropertyChangedCb(BluezGattDescriptor1 *proxy,GParamSpec *spec,gpointer userdata);
+#endif
 static void btrCore_bluezDeviceAppearedCb(DBusObjectManager *proxy,const gchar *object,GVariant *value,gpointer userdata);
 static void btrCore_bluezDeviceDisappearedCb(DBusObjectManager *proxy,const gchar *object,GDBusInterfaceInfo *value,void *userdata);
 static void btrCore_bluezSignalDeviceChangedCb(BluezDevice1 *proxy,GParamSpec *spec,gpointer userdata);
@@ -690,6 +692,7 @@ btrCore_BTGetGattProperty (
 }
 #endif
 
+#ifdef GATT_CLIENT
 /* For monitoring gatt characteristic interface signals */
 static void
 btrCore_BTGattCharSignalInit(
@@ -725,7 +728,6 @@ btrCore_BTGattCharSignalInit(
 }
 
 /* For monitoring gatt service interface signals */
-
 static void
 btrCore_BTGattSerSignalInit(
     stBtIfceHdl* pstlhBtIfce
@@ -793,7 +795,7 @@ btrCore_BTGattDesSignalInit(
         BTRCORELOG_INFO ("Registered for signal - PropertiesChanged on %s \n",pstlhBtIfce->GattDesDevPath[pstlhBtIfce->GattDesDevCount]);
     }
 }
-
+#endif
 static int
 btrCore_BTParseAdapter (
     BluezAdapter1 *adap_proxy,
@@ -4975,6 +4977,7 @@ btrCore_bluezDeviceAppearedCb (
                 }
             }
         }
+#ifdef GATT_CLIENT
         else if (!strcmp(interface_name, BT_DBUS_BLUEZ_GATT_SERVICE_PATH)) {
             BTRCORELOG_INFO ("InterfacesAdded : %s\n", BT_DBUS_BLUEZ_GATT_SERVICE_PATH);
             char apcDeviceIfce[BT_MAX_STR_LEN] = {'\0'};
@@ -5080,11 +5083,13 @@ btrCore_bluezDeviceAppearedCb (
                 memset(apcDeviceIfce,'\0',ui32DeviceIfceLen);
             }
         }
+#endif
         g_variant_unref(properties);
     }
     g_variant_unref(value);
 }
 
+#ifdef GATT_CLIENT
 /* Added the signal handler for gatt descriptor property changes
  * by monitoring the notify signal.
  * TODO : Print the changed property and action for changed
@@ -5220,7 +5225,7 @@ btrCore_BTGattCharPropertyChangedCb (
         }
     }
 }
-
+#endif
 static gpointer
 btrCore_g_main_loop_Task (
     gpointer appvMainLoop

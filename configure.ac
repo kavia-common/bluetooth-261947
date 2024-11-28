@@ -213,6 +213,23 @@ AC_ARG_ENABLE([leonly],
     [echo "LE Only Mode Not enabled"])
 AM_CONDITIONAL([LE_ONLY], [test x$LE_ONLY = xtrue])
 
+AC_ARG_ENABLE([gattclient],
+    [AS_HELP_STRING([--enable-gattclient],[enable gatt client (default is no)])],
+    [
+        case "${enableval}" in
+            yes) GATT_CLIENT_ENABLE=true ;;
+            no)  GATT_CLIENT_ENABLE=false ;;
+            *) AC_MSG_ERROR([bad value ${enableval} for --enable-gattclient]) ;;
+        esac
+        if test "$GATT_CLIENT_ENABLE" = true; then
+            AC_DEFINE(GATT_CLIENT, 1, [Enabled Gatt Client])
+        else
+            [echo "Gatt Client not enabled"]
+        fi
+    ],
+    [echo "Gatt Client Not enabled"])
+AM_CONDITIONAL([GATT_CLIENT], [test x$GATT_CLIENT = xtrue])
+
 AC_SUBST(BTR_CORE_SRC)
 AC_SUBST(BTR_CORE_TEST)
 AC_SUBST(BTR_CORE_LOGGER_LIBS)

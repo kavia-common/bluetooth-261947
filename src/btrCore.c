@@ -1211,8 +1211,16 @@ btrCore_PopulateListOfPairedDevices (
 
         for (i_idx = 0; i_idx < pstBTPairedDeviceInfo->numberOfDevices; i_idx++) {
             MEMCPY_S(&apsthBTRCore->stKnownDevicesArr[i_idx],sizeof(apsthBTRCore->stKnownDevicesArr[0]), &knownDevicesArr[i_idx], sizeof(stBTRCoreBTDevice));
-            apsthBTRCore->stKnownDevStInfoArr[i_idx].eDevicePrevState = enBTRCoreDevStInitialized;
-            apsthBTRCore->stKnownDevStInfoArr[i_idx].eDeviceCurrState = enBTRCoreDevStPaired;
+            if ((knownDevicesArr[i_idx].bDeviceConnected == TRUE) &&
+                (knownDevicesArr[i_idx].enDeviceType == enBTRCore_DC_HID_GamePad ||
+                 knownDevicesArr[i_idx].enDeviceType == enBTRCore_DC_HID_Keyboard)) {
+                BTRCORELOG_INFO("Updaing the current state of the device as connected ...\n");
+                apsthBTRCore->stKnownDevStInfoArr[i_idx].eDevicePrevState = enBTRCoreDevStPaired;
+                apsthBTRCore->stKnownDevStInfoArr[i_idx].eDeviceCurrState = enBTRCoreDevStConnected;
+            } else {
+                apsthBTRCore->stKnownDevStInfoArr[i_idx].eDevicePrevState = enBTRCoreDevStInitialized;
+                apsthBTRCore->stKnownDevStInfoArr[i_idx].eDeviceCurrState = enBTRCoreDevStPaired;
+            }
         }
     } 
     else {

@@ -7663,6 +7663,8 @@ BtrCore_BTSendReceiveMessages (
     if (!apstBtIfceHdl)
         return -1;
 
+    if (pstlhBtIfce->pDBusConn == NULL || (dbus_connection_get_is_connected(pstlhBtIfce->pDBusConn) != TRUE))
+        return -1;
 
     if(dbus_connection_read_write_dispatch(pstlhBtIfce->pDBusConn, 25) != TRUE) {
         return -1;

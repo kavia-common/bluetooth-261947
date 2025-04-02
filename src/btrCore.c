@@ -2045,7 +2045,8 @@ btrCore_RunTask (
         /* Process incoming task-ops */
         {
             li64usTimeout = lui16msTimeout * G_TIME_SPAN_MILLISECOND;
-            if ((lpstRunTaskGAqData = g_async_queue_timeout_pop(pstlhBTRCore->pGAQueueRunTask, li64usTimeout))) {
+            if ((pstlhBTRCore->pGAQueueRunTask) &&
+                (lpstRunTaskGAqData = g_async_queue_timeout_pop(pstlhBTRCore->pGAQueueRunTask, li64usTimeout))) {
                 lenRunTskOpCur = lpstRunTaskGAqData->enBTRCoreTskOp;
                 lenRunTskPTCur = lpstRunTaskGAqData->enBTRCoreTskPT;
                 lpvRunTskInData= lpstRunTaskGAqData->pvBTRCoreTskInData;
@@ -2194,7 +2195,8 @@ btrCore_OutTask (
         /* Process incoming task-ops */
         {
             li64usTimeout = lui16msTimeout * G_TIME_SPAN_MILLISECOND;
-            if ((lpstOutTaskGAqData = (stBTRCoreTaskGAqData*)(g_async_queue_timeout_pop(pstlhBTRCore->pGAQueueOutTask, li64usTimeout)))) {
+            if ((pstlhBTRCore->pGAQueueOutTask) &&
+                (lpstOutTaskGAqData = (stBTRCoreTaskGAqData*)(g_async_queue_timeout_pop(pstlhBTRCore->pGAQueueOutTask, li64usTimeout)))) {
                 lenOutTskOpCur  = lpstOutTaskGAqData->enBTRCoreTskOp;
                 lenOutTskPTCur  = lpstOutTaskGAqData->enBTRCoreTskPT;
                 lpstOutTskInData= lpstOutTaskGAqData->pvBTRCoreTskInData;

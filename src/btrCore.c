@@ -894,32 +894,6 @@ btrCore_AddDeviceToScannedDevicesArr (
             }
         }
     }
-    if (apsthBTRCore->aenDeviceDiscoveryType == enBTRCoreAudioAndHID) {
-        if ((lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Keyboard)      &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Mouse)         &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_AudioRemote)   &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Joystick)      &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_GamePad)       &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_MouseKeyBoard) ){
-            if (!lstFoundDevice.ui32DevClassBtSpec && !lstFoundDevice.ui16DevAppearanceBleSpec)
-            {
-                BTRCORELOG_INFO("Skipping device %s (%s) as there is no valid class or appearance and scan is for audio or HID devices\n", lstFoundDevice.pcDeviceName, lstFoundDevice.pcDeviceAddress);
-                return -1;
-            }
-            
-        }
-    }
-    if (apsthBTRCore->aenDeviceDiscoveryType == enBTRCoreHID) {
-        if ((lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Keyboard)      &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Mouse)         &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_AudioRemote)   &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_Joystick)      &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_GamePad)       &&
-            (lstFoundDevice.enDeviceType != enBTRCore_DC_HID_MouseKeyBoard) ){
-            BTRCORELOG_ERROR("Skipped the device %s DevID = %lld as the it is not interested device\n", lstFoundDevice.pcDeviceAddress, lstFoundDevice.tDeviceId);
-            return -1;
-        }
-    }
 
     for (i = 0; i < BTRCORE_MAX_NUM_BT_DISCOVERED_DEVICES; i++) {
         if (((lstFoundDevice.tDeviceId == apsthBTRCore->stScannedDevicesArr[i].tDeviceId) && (lstFoundDevice.ui32DevClassBtSpec == apsthBTRCore->stScannedDevicesArr[i].ui32DevClassBtSpec) ) || (apsthBTRCore->stScannedDevicesArr[i].bFound == FALSE)) {

@@ -6568,7 +6568,8 @@ BOOLEAN BTRCore_IsUnsupportedGamepad (
  * We have enabled BT_UNSUPPORTED_GAMEPAD_ENABLED macro based on this distro feature */
 #ifdef BT_UNSUPPORTED_GAMEPAD_ENABLED
     if (BTRCORE_XBOX_VENDOR_ID == ui32Vendor && BTRCORE_XBOX_GEN4_PRODUCT_ID == ui32Product &&
-        BTRCORE_XBOX_GEN4_DEF_FIRMWARE == ui32DeviceId) {
+       ((BTRCORE_XBOX_GEN4_DEF_FIRMWARE == ui32DeviceId) ||
+	(BTRCORE_XBOX_GEN4_DEF_FIRMWARE_501 == ui32DeviceId))) {
         isUnsupported = true;
     }
 #endif
